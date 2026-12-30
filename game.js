@@ -8,7 +8,7 @@ import {
   getMineCollectibles, collectMineRelic, hasShovelPiece, collectShovelPiece, getActiveMapForFloor, consumeTreasureMap
 } from './economy.js?v=21';
 import { Mine3DRenderer } from './render3d.js?v=12';
-import { renderIslandView, disposeIsland } from './island3d.js?v=12';
+import { renderIslandView, disposeIsland } from './island3d.js?v=13';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
 import { renderCasino, disposeCasino } from './casino.js?v=11';
@@ -188,6 +188,7 @@ function ensureFloorSolvable(curMineIdx) {
     const openReach = [...allReach].map((k) => k.split(',').map(Number)).filter(([x, y]) => map[y][x] === 0 && Math.hypot(x - CENTER, y - CENTER) >= 4.2);
     openReach.sort(() => Math.random() - 0.5);
 
+    // 1. Spawn 1–2 Collectible Relics (t = 10)
     const found = getMineCollectibles(curMineIdx);
     const missing = [0, 1, 2].filter((i) => !found.includes(i));
     const pool = missing.length ? missing : [Math.floor(Math.random() * 3)];
@@ -198,15 +199,18 @@ function ensureFloorSolvable(curMineIdx) {
       floorRelics.set(`${rx},${ry}`, pool[i]);
     }
 
+    // 2. Spawn 1 Shovel Piece (t = 11) if not yet found in this mine!
     if (!hasShovelPiece(curMineIdx) && openReach.length) {
       const [sx, sy] = openReach.pop();
       map[sy][sx] = 11;
     }
 
+    // 3. Spawn Treasure Map "X" Dig Spot (t = 12) if player holds a Treasure Map for this Mine & Floor!
     const fl = currentFloor(curMineIdx);
     const mp = getActiveMapForFloor(curMineIdx, fl);
     if (mp) {
       activeFloorMap = mp;
+      // Place X at map coords if reachable & empty, else nearest reachable open tile and sync coords
       if (allReach.has(`${mp.x},${mp.y}`) && map[mp.y][mp.x] === 0) {
         map[mp.y][mp.x] = 12;
       } else if (openReach.length) {
@@ -522,7 +526,7 @@ function renderPanel() {
       const owned = item.once && state.perks[item.type];
       addCard(item.name, item.desc, owned ? 'Owned ✓' : item.price, owned, async () => { if (await buyShopItem(item)) sfx.jackpot(); renderPanel(); });
     });
-    addCard('Reset Progress', 'Start over from 0 Gold, 0 Diamonds & bare Island', 'Reset', false, () => { if (confirm('Erase all progress and start over?')) { localStorage.removeItem('gem_miner_save_v2'); localStorage.removeItem('gem_miner_save_v1'); location.reload(); } });
+    addCard('Reset Progress', 'Start over from 0 Gold, 0 Diamonds & bare Island', 'Reset', false, () => { if (confirm('Erase all progress and start over?')) { localStorage.removeItem('gem_miner_save_v2'); localStorage.removeItem('gem_miner_save_v1'); localStorage.removeItem('gem_miner_hive_v1'); location.reload(); } });
   }
 }
 
@@ -594,11 +598,13 @@ function loop(now) {
       if (res.setCompleted) addFloat(gx, gy, `🏆 3/3 SET COMPLETE! ${relicName} +${(res.goldBonus + res.setGold).toLocaleString()}g +${res.diaBonus + res.setDia}💎`, '#fde047', 110, 1.5);
       else addFloat(gx, gy, `🏺 ${res.isNew ? 'NEW RELIC: ' : ''}${relicName} +${res.goldBonus.toLocaleString()}g +${res.diaBonus}💎`, '#00e5ff', 85, 1.4);
     } else if (map[gy]?.[gx] === 11) {
+      // Pick up Shovel Piece!
       map[gy][gx] = 0; view3d.removeTile(gx, gy);
       const res = collectShovelPiece(state.currentMine);
       sfx.jackpot(); shakeAmt = 8; view3d.spawnParticles(gx, gy, '#f59e0b', 24, elev[gy][gx]);
       addFloat(gx, gy, `⛏️ SHOVEL PIECE FOUND! (${res.total}/13 — Check 👑 Crown!)`, '#fde047', 95, 1.5);
     } else if (map[gy]?.[gx] === 12) {
+      // Step on Treasure Map X Dig Spot!
       if (state.shovelCrafted && activeFloorMap) {
         consumeTreasureMap(activeFloorMap.id);
         activeFloorMap = null;
