@@ -10,24 +10,29 @@ export const GEMS = {
 };
 
 export const MINES = [
-  { name: 'Coal Mine',     floors: 2,  cost: 0,      mineMs: 450,  bossHp: 120,  rock: '#374151', vein: '#38bdf8', yield: [40,   80],   weights: [75, 20, 4,  1,  0] },
-  { name: 'Copper Mine',   floors: 3,  cost: 15000,  mineMs: 700,  bossHp: 200,  rock: '#523627', vein: '#ff8a29', yield: [80,   150],  weights: [45, 35, 15, 4,  1] },
-  { name: 'Iron Mine',     floors: 4,  cost: 15000,  mineMs: 1000, bossHp: 300,  rock: '#3e4656', vein: '#7dd3fc', yield: [130,  230],  weights: [25, 35, 28, 10, 2] },
-  { name: 'Emerald Mine',  floors: 5,  cost: 15000,  mineMs: 1350, bossHp: 420,  rock: '#1b4335', vein: '#00ff9d', yield: [200,  340],  weights: [10, 25, 38, 22, 5] },
-  { name: 'Ruby Mine',     floors: 6,  cost: 15000,  mineMs: 1750, bossHp: 560,  rock: '#4a1d2a', vein: '#ff2e63', yield: [280,  460],  weights: [5,  15, 30, 35, 15] },
-  { name: 'Diamond Mine',  floors: 7,  cost: 15000,  mineMs: 2150, bossHp: 720,  rock: '#1a3854', vein: '#00e5ff', yield: [380,  620],  weights: [0,  5,  20, 40, 35] },
-  { name: 'Uranium Mine',  floors: 8,  cost: 15000,  mineMs: 2550, bossHp: 950,  rock: '#233b19', vein: '#a3ff00', yield: [520,  820],  weights: [0,  0,  10, 35, 55] },
-  { name: 'Titanium Mine', floors: 9,  cost: 36000,  mineMs: 3000, bossHp: 1250, rock: '#334155', vein: '#e0f2fe', yield: [700,  1100], weights: [0,  0,  5,  30, 65] },
-  { name: 'Platinum Mine', floors: 10, cost: 60000,  mineMs: 3500, bossHp: 1650, rock: '#3f3f46', vein: '#fde047', yield: [950,  1450], weights: [0,  0,  2,  23, 75] },
-  { name: 'Obsidian Mine', floors: 11, cost: 105000, mineMs: 4100, bossHp: 2200, rock: '#2b1647', vein: '#e879f9', yield: [1300, 1950], weights: [0,  0,  0,  18, 82] },
-  { name: 'Mythril Mine',  floors: 12, cost: 180000, mineMs: 4750, bossHp: 2900, rock: '#113a4a', vein: '#00ffd5', yield: [1800, 2700], weights: [0,  0,  0,  10, 90] },
-  { name: 'Quantum Core',  floors: 14, cost: 300000, mineMs: 5500, bossHp: 3800, rock: '#350f52', vein: '#ff2cf5', yield: [2500, 3800], weights: [0,  0,  0,  4,  96] },
-  { name: 'Astral Sanctum',floors: 15, cost: 450000, mineMs: 6200, bossHp: 5000, rock: '#17143b', vein: '#fde047', yield: [3500, 5200], weights: [0,  0,  0,  0,  100] }
+  { name: 'Coal Mine',     floors: 2,  cost: 0,      mineMs: 450,  bossHp: 120,  rock: '#475569', vein: '#38bdf8', yield: [40,   80],   weights: [75, 20, 4,  1,  0] },
+  { name: 'Copper Mine',   floors: 3,  cost: 15000,  mineMs: 700,  bossHp: 200,  rock: '#6b4735', vein: '#ff8a29', yield: [80,   150],  weights: [45, 35, 15, 4,  1] },
+  { name: 'Iron Mine',     floors: 4,  cost: 15000,  mineMs: 1000, bossHp: 300,  rock: '#525d73', vein: '#7dd3fc', yield: [130,  230],  weights: [25, 35, 28, 10, 2] },
+  { name: 'Emerald Mine',  floors: 5,  cost: 15000,  mineMs: 1350, bossHp: 420,  rock: '#245947', vein: '#00ff9d', yield: [200,  340],  weights: [10, 25, 38, 22, 5] },
+  { name: 'Ruby Mine',     floors: 6,  cost: 15000,  mineMs: 1750, bossHp: 560,  rock: '#632839', vein: '#ff2e63', yield: [280,  460],  weights: [5,  15, 30, 35, 15] },
+  { name: 'Diamond Mine',  floors: 7,  cost: 15000,  mineMs: 2150, bossHp: 720,  rock: '#234b70', vein: '#00e5ff', yield: [380,  620],  weights: [0,  5,  20, 40, 35] },
+  { name: 'Uranium Mine',  floors: 8,  cost: 15000,  mineMs: 2550, bossHp: 950,  rock: '#305222', vein: '#a3ff00', yield: [520,  820],  weights: [0,  0,  10, 35, 55] },
+  { name: 'Titanium Mine', floors: 9,  cost: 36000,  mineMs: 3000, bossHp: 1250, rock: '#475569', vein: '#e0f2fe', yield: [700,  1100], weights: [0,  0,  5,  30, 65] },
+  { name: 'Platinum Mine', floors: 10, cost: 60000,  mineMs: 3500, bossHp: 1650, rock: '#52525b', vein: '#fde047', yield: [950,  1450], weights: [0,  0,  2,  23, 75] },
+  { name: 'Obsidian Mine', floors: 11, cost: 105000, mineMs: 4100, bossHp: 2200, rock: '#3d2063', vein: '#e879f9', yield: [1300, 1950], weights: [0,  0,  0,  18, 82] },
+  { name: 'Mythril Mine',  floors: 12, cost: 180000, mineMs: 4750, bossHp: 2900, rock: '#185166', vein: '#00ffd5', yield: [1800, 2700], weights: [0,  0,  0,  10, 90] },
+  { name: 'Quantum Core',  floors: 14, cost: 300000, mineMs: 5500, bossHp: 3800, rock: '#4b1773', vein: '#ff2cf5', yield: [2500, 3800], weights: [0,  0,  0,  4,  96] },
+  { name: 'Astral Sanctum',floors: 15, cost: 450000, mineMs: 6200, bossHp: 5000, rock: '#252159', vein: '#fde047', yield: [3500, 5200], weights: [0,  0,  0,  0,  100] }
 ];
 
 export const DIAMOND_RIFT_MINE = {
   name: '💎 Diamond Rift (13h)',
-  floors: 1, mineMs: 1350, bossHp: 300, rock: '#0c3554', vein: '#38bdf8', isDiamondRift: true
+  floors: 1, mineMs: 1350, bossHp: 300, rock: '#164e78', vein: '#38bdf8', isDiamondRift: true
+};
+
+export const TREASURE_DIAMOND_MINE = {
+  name: '🗺️ Secret Diamond Vault',
+  floors: 1, mineMs: 950, bossHp: 300, rock: '#2d2159', vein: '#fde047', isDiamondRift: true, isTreasureVault: true
 };
 
 export const MINERS = [
@@ -59,8 +64,32 @@ export const COLONY_BUILDINGS = [
   { id: 'bank',       name: 'Grand Bank & Vault', cat: 'Commerce',  cost: 28000,  pos: [ 3.8,  2.2], gpm: 42,  pop: 16, spd: 0,     sell: 0.144, hp: 0,  gem: 0,     perk: '+14.4% Sell Gold & +8% Boss Gold', desc: 'Gold bullion vault multiplying all payouts' },
   { id: 'resort',     name: 'Onsen Beach Resort', cat: 'Leisure',   cost: 36000,  pos: [-3.4,  6.4], gpm: 54,  pop: 48, spd: 0,     sell: 0.064, hp: 24, gem: 0,     perk: '-12% Boss Stun Duration/lv', desc: 'Hot-spring recovery & massive tourist gold' },
   { id: 'palace',     name: 'Grand Casino Palace',cat: 'Leisure',   cost: 64000,  pos: [ 6.2,  1.6], gpm: 88,  pop: 55, spd: 0,     sell: 0.16,  hp: 0,  gem: 0,     perk: '+88g/m & +16% Sell Gold', desc: 'Vegas flagship pouring gold into your treasury' },
-  { id: 'spaceport',  name: 'Colony Spaceport',   cat: 'Science',   cost: 90000,  pos: [-7.2, -4.4], gpm: 130, pop: 45, spd: 0.144, sell: 0,     hp: 0,  gem: 0.176, perk: '+1.6% 💎 Diamond Drop · Lv2 Titan Skin', desc: 'Boosts rare 💎 drops & unlocks Uranium Titan at Lv 2' },
+  { id: 'spaceport',  name: 'Colony Spaceport',   cat: 'Science',   cost: 90000,  pos: [-7.2, -4.4], gpm: 130, pop: 45, spd: 0.144, sell: 0,     hp: 0,  gem: 0.176, perk: 'Lv5 UNLOCKS OUTER SPACE! · +1.6% 💎 Drop', desc: 'Boosts rare 💎 drops & unlocks Outer Space at Lv 5!' },
   { id: 'citadel',    name: 'Pagoda Citadel',     cat: 'Landmark',  cost: 130000, pos: [ 0.0, -0.4], gpm: 210, pop: 90, spd: 0.192, sell: 0.224, hp: 64, gem: 0.224, perk: 'Lv1 Golden Shogun Skin · Massive Buffs', desc: 'Ultimate golden castle unlocking the Shogun Skin!' }
+];
+
+// 3RD ISLAND: SOVEREIGN ISLE (Unlocks when ALL 20 Sakura buildings are Lv 5!) — 10 Expensive Unique Buildings!
+export const SOVEREIGN_BUILDINGS = [
+  { id: 's_exchange', name: '💎 Imperial Diamond Exchange', cost: 250000,  pos: [ 0.0,  3.8], gpm: 400,  perk: 'Unlocks Gold → 💎 Trading! (Better rate per Lv!)', unlockAsset: '💎 Live Gold-to-Diamond Exchange Terminal' },
+  { id: 's_mint',     name: '🏛️ Royal Bullion Mint',       cost: 400000,  pos: [-4.4,  2.6], gpm: 850,  perk: '+35% Global Sell Gold & +850g/min per Lv!', unlockAsset: '🪙 Sovereign Bullion Press & Coin Vault' },
+  { id: 's_carto',    name: '🧭 Cartographer\'s Guild',     cost: 550000,  pos: [ 4.4,  2.6], gpm: 500,  perk: '+2× Treasure Map Drop Rate & +1 Extra Map Slot/Lv!', unlockAsset: '🗺️ Golden Astrolabe & Map Compass' },
+  { id: 's_arena',    name: '⚔️ Shogun Battle Arena',       cost: 750000,  pos: [-5.6, -1.2], gpm: 600,  perk: '+45% Combat DPS & +40% Boss Gold per Lv!', unlockAsset: '⚔️ Flaming Shogun Arena Banner' },
+  { id: 's_conserve', name: '🔮 Crystal Conservatory',      cost: 1000000, pos: [ 5.6, -1.2], gpm: 720,  perk: '+40% Gem Drops & +12% Gem Quality Upgrade/Lv!', unlockAsset: '🔮 Prismatic Crystal Dome' },
+  { id: 's_lounge',   name: '🎰 Sovereign Sky Lounge',      cost: 1350000, pos: [-3.4, -4.8], gpm: 950,  perk: '+25% Casino Luck & +35% Casino Payouts/Lv!', unlockAsset: '🥂 VIP Gold Sky-Roulette Spire' },
+  { id: 's_armada',   name: '⚓ Grand Armada Harbor',       cost: 1800000, pos: [ 3.4, -4.8], gpm: 1400, perk: '+1,400g/min & +20% Move Speed per Lv!', unlockAsset: '⛵ Gilded Imperial Treasure Galleon' },
+  { id: 's_crucible', name: '🔥 Astral Ore Crucible',       cost: 2400000, pos: [-2.4,  0.4], gpm: 1100, perk: '+45% Mining Speed & +6% 💎 Drop Chance/Lv!', unlockAsset: '🔥 Levitating Plasma Smelter' },
+  { id: 's_bastion',  name: '🛡️ Aegis Sovereign Bastion',  cost: 3200000, pos: [ 2.4,  0.4], gpm: 1250, perk: '+250 Max HP, +8 HP/s Regen & +10% Armor/Lv!', unlockAsset: '🛡️ Radiant Energy Shield Dome' },
+  { id: 's_spire',    name: '👑 Sovereign Crown Spire',     cost: 5000000, pos: [ 0.0, -2.2], gpm: 2500, perk: '+50% ALL Stats & +3 💎/hr Passive per Lv!', unlockAsset: '👑 Floating Sovereign Star-Crown Monument' }
+];
+
+// 4TH REALM: OUTER SPACE (Unlocks when Colony Spaceport reaches Lv 5!) — 6 Expensive High-Impact Orbital Structures!
+export const SPACE_BUILDINGS = [
+  { id: 'sp_dyson',   name: '☀️ Dyson Solar Ring',         cost: 1500000,  diaCost: 120, pos: [ 0.0, -4.8], gpm: 2200, diaHr: 2, perk: '+80% Mining Speed & +2,200g/min & +2 💎/hr!' },
+  { id: 'sp_laser',   name: '🔫 Orbital Mining Laser',     cost: 2500000,  diaCost: 180, pos: [-5.2, -1.5], gpm: 1800, diaHr: 3, perk: '+100% Combat DPS, +60% Gem Drops & +3 💎/hr!' },
+  { id: 'sp_synth',   name: '💎 Quantum Diamond Synth',    cost: 4000000,  diaCost: 260, pos: [ 5.2, -1.5], gpm: 2600, diaHr: 6, perk: '+15% 💎 Drop Rate & +6 💎/hr Passive!' },
+  { id: 'sp_warp',    name: '🌌 Warp-Core Casino Station', cost: 6000000,  diaCost: 340, pos: [-4.2,  4.0], gpm: 3800, diaHr: 4, perk: '+60% Casino Luck, 2× Payouts & +4 💎/hr!' },
+  { id: 'sp_aegis',   name: '🛡️ Planetary Defense Grid',   cost: 8500000,  diaCost: 420, pos: [ 4.2,  4.0], gpm: 4500, diaHr: 5, perk: '+600 Max HP, +20 HP/s Regen & +5 💎/hr!' },
+  { id: 'sp_citadel', name: '🪐 Star-Crown Orbital Keep',  cost: 15000000, diaCost: 600, pos: [ 0.0,  0.4], gpm: 9000, diaHr: 10,perk: '2× ALL Stats, +9,000g/min & +10 💎/hr!' }
 ];
 
 export const MYTHIC_BUILDINGS = [
@@ -76,7 +105,7 @@ export const MYTHIC_BUILDINGS = [
 
 export const RESEARCH_TECHS = [
   { id: 'carbide',    labLv: 1, cost: 1500,  name: '🔩 Carbide Drill Tips',     desc: '+20% Mining Speed in all mines' },
-  { id: 'sonar',      labLv: 1, cost: 2000,  name: '📡 Seismic Ore Sonar',      desc: 'Live compass arrow in the mine pointing to nearest Ore/Relic/Key' },
+  { id: 'sonar',      labLv: 1, cost: 2000,  name: '📡 Seismic Ore Sonar',      desc: 'Live compass arrow in the mine pointing to nearest Ore/Relic/X/Key' },
   { id: 'magnet',     labLv: 1, cost: 2500,  name: '🧲 Auto-Siphon Magnet',     desc: '+16% Gem Drops from every rock & monster' },
   { id: 'exoboots',   labLv: 2, cost: 4000,  name: '🥾 Hydraulic Exo-Boots',    desc: '+24% Movement Speed through mine tunnels' },
   { id: 'plasma',     labLv: 2, cost: 5000,  name: '⚡ Plasma Torch Cutter',    desc: '+28% Combat DPS against monsters & bosses' },
@@ -119,17 +148,22 @@ const DEFAULT_STATE = {
   currentMiner: 0,
   colony: {},
   mythic: {},
+  sovereign: {},
+  space: {},
   research: [],
   purifiedGuardians: [],
   collectibles: {},
   claimedCollectibleSets: [],
+  shovelPieces: [],
+  shovelCrafted: false,
+  treasureMaps: [],
   lastColonyCollect: Date.now(),
   lastDiamondCollect: Date.now(),
   lastDiamondMineAt: 0,
   boosts: { speedUntil: 0, visUntil: 0 },
   prestige: 0,
   perks: { starter: false, vip: false, drone: false },
-  stats: { rocksMined: 0, motherlodes: 0, enemiesSlain: 0, bossesBeaten: 0, goldEarned: 0, casinoSpins: 0, floorsCleared: 0, vaultsOpened: 0, relicsFound: 0 },
+  stats: { rocksMined: 0, motherlodes: 0, enemiesSlain: 0, bossesBeaten: 0, goldEarned: 0, casinoSpins: 0, floorsCleared: 0, vaultsOpened: 0, relicsFound: 0, treasureDigs: 0 },
   claimedBounties: [],
   lastDaily: '',
   dailyStreak: 0
@@ -147,6 +181,11 @@ function loadState() {
       purifiedGuardians: Array.isArray(raw.purifiedGuardians) ? raw.purifiedGuardians : [],
       collectibles: raw.collectibles && typeof raw.collectibles === 'object' ? raw.collectibles : {},
       claimedCollectibleSets: Array.isArray(raw.claimedCollectibleSets) ? raw.claimedCollectibleSets : [],
+      shovelPieces: Array.isArray(raw.shovelPieces) ? raw.shovelPieces : [],
+      shovelCrafted: !!raw.shovelCrafted,
+      treasureMaps: Array.isArray(raw.treasureMaps) ? raw.treasureMaps : [],
+      sovereign: raw.sovereign && typeof raw.sovereign === 'object' ? raw.sovereign : {},
+      space: raw.space && typeof raw.space === 'object' ? raw.space : {},
       gems: { ...DEFAULT_STATE.gems, ...(raw.gems || {}) },
       boosts: { ...DEFAULT_STATE.boosts, ...(raw.boosts || {}) },
       perks: { ...DEFAULT_STATE.perks, ...(raw.perks || {}) },
@@ -178,7 +217,181 @@ export function hasResearch(id) { return state.research.includes(id); }
 export function nextUnlockIndex() { return Math.max(...state.unlockedMines) + 1; }
 export function prestigeMult() { return 1 + state.prestige * 0.20; }
 
-// Permanent Stacking Bonuses from Purified Crystal Guardians + Completed Collectible Sets!
+// --- NEW: 3RD ISLAND (SOVEREIGN ISLE) & 4TH REALM (OUTER SPACE) ---
+export function sakuraMaxedCount() {
+  return COLONY_BUILDINGS.filter((b) => (state.colony[b.id] || 0) >= 5).length;
+}
+export function isSovereignUnlocked() {
+  return sakuraMaxedCount() >= COLONY_BUILDINGS.length;
+}
+export function isSpaceUnlocked() {
+  return (state.colony.spaceport || 0) >= 5;
+}
+
+export function sovereignBuildingCost(b) {
+  return Math.round(b.cost * Math.pow(2.2, state.sovereign[b.id] || 0));
+}
+export function buySovereignBuilding(id) {
+  if (!isSovereignUnlocked()) return 'locked';
+  const b = SOVEREIGN_BUILDINGS.find((x) => x.id === id);
+  if (!b) return 'invalid';
+  const lvl = state.sovereign[id] || 0;
+  if (lvl >= 5) return 'maxed';
+  const cost = sovereignBuildingCost(b);
+  if (state.gold < cost) return 'need_gold';
+  state.gold -= cost;
+  state.sovereign[id] = lvl + 1;
+  saveState();
+  return lvl === 0 ? 'built' : 'upgraded';
+}
+export function goldPerDiamondRate() {
+  const lv = state.sovereign.s_exchange || 0;
+  if (lv <= 0) return 0;
+  return Math.max(6000, 17000 - lv * 2000);
+}
+export function tradeGoldForDiamonds(diaAmount = 1) {
+  const rate = goldPerDiamondRate();
+  if (!rate || diaAmount <= 0) return false;
+  const totalGold = rate * diaAmount;
+  if (state.gold < totalGold) return false;
+  state.gold -= totalGold;
+  state.diamonds += diaAmount;
+  saveState();
+  return true;
+}
+export function getSovereignSummary() {
+  const s = state.sovereign || {};
+  let built = 0, gpm = 0;
+  for (const b of SOVEREIGN_BUILDINGS) {
+    const lv = s[b.id] || 0;
+    if (lv > 0) { built++; gpm += b.gpm * lv; }
+  }
+  const spire = s.s_spire || 0;
+  return {
+    built, gpm,
+    exchangeLv: s.s_exchange || 0,
+    sellMult: (1 + (s.s_mint || 0) * 0.35) * (1 + spire * 0.5),
+    mapDropMult: 1 + (s.s_carto || 0) * 1.0,
+    maxMaps: 3 + (s.s_carto || 0),
+    dpsMult: (1 + (s.s_arena || 0) * 0.45) * (1 + spire * 0.5),
+    bossGoldMult: 1 + (s.s_arena || 0) * 0.4,
+    gemMult: (1 + (s.s_conserve || 0) * 0.4) * (1 + spire * 0.5),
+    gemUpgradeBonus: (s.s_conserve || 0) * 0.12,
+    casinoLuckBonus: (s.s_lounge || 0) * 0.25,
+    casinoPayoutMult: 1 + (s.s_lounge || 0) * 0.35,
+    moveSpdMult: 1 + (s.s_armada || 0) * 0.2,
+    mineSpdMult: (1 + (s.s_crucible || 0) * 0.45) * (1 + spire * 0.5),
+    diaDropBonus: (s.s_crucible || 0) * 0.06,
+    hpBonus: (s.s_bastion || 0) * 250,
+    regenBonus: (s.s_bastion || 0) * 8,
+    armorBonus: Math.min(0.4, (s.s_bastion || 0) * 0.1),
+    diaPerHour: spire * 3
+  };
+}
+
+export function spaceBuildingCost(b) {
+  const lv = state.space[b.id] || 0;
+  return { gold: Math.round(b.cost * Math.pow(2.4, lv)), dia: Math.round(b.diaCost * Math.pow(1.8, lv)) };
+}
+export function buySpaceBuilding(id, useDiamonds = false) {
+  if (!isSpaceUnlocked()) return 'locked';
+  const b = SPACE_BUILDINGS.find((x) => x.id === id);
+  if (!b) return 'invalid';
+  const lv = state.space[id] || 0;
+  if (lv >= 3) return 'maxed';
+  const c = spaceBuildingCost(b);
+  if (useDiamonds) {
+    if (state.diamonds < c.dia) return 'need_diamonds';
+    state.diamonds -= c.dia;
+  } else {
+    if (state.gold < c.gold) return 'need_gold';
+    state.gold -= c.gold;
+  }
+  state.space[id] = lv + 1;
+  saveState();
+  return lv === 0 ? 'built' : 'upgraded';
+}
+export function getSpaceSummary() {
+  const sp = state.space || {};
+  let built = 0, gpm = 0, diaPerHour = 0;
+  for (const b of SPACE_BUILDINGS) {
+    const lv = sp[b.id] || 0;
+    if (lv > 0) { built++; gpm += b.gpm * lv; diaPerHour += b.diaHr * lv; }
+  }
+  const keep = sp.sp_citadel || 0;
+  const keepMult = 1 + keep * 1.0;
+  return {
+    built, gpm, diaPerHour,
+    mineSpdMult: (1 + (sp.sp_dyson || 0) * 0.8) * keepMult,
+    dpsMult: (1 + (sp.sp_laser || 0) * 1.0) * keepMult,
+    gemMult: (1 + (sp.sp_laser || 0) * 0.6) * keepMult,
+    diaDropBonus: (sp.sp_synth || 0) * 0.15,
+    casinoLuckBonus: (sp.sp_warp || 0) * 0.6,
+    casinoPayoutMult: 1 + (sp.sp_warp || 0) * 1.0,
+    hpBonus: (sp.sp_aegis || 0) * 600,
+    regenBonus: (sp.sp_aegis || 0) * 20,
+    sellMult: keepMult
+  };
+}
+
+// --- NEW: 13 SHOVEL PIECES & RARE TREASURE MAPS ---
+export function hasShovelPiece(mineIdx) { return (state.shovelPieces || []).includes(mineIdx); }
+export function collectShovelPiece(mineIdx) {
+  if (!Array.isArray(state.shovelPieces)) state.shovelPieces = [];
+  const isNew = !state.shovelPieces.includes(mineIdx);
+  if (isNew) state.shovelPieces.push(mineIdx);
+  saveState();
+  return { isNew, total: state.shovelPieces.length };
+}
+export function canCraftShovel() { return !state.shovelCrafted && (state.shovelPieces || []).length >= MINES.length; }
+export function craftShovel() {
+  if (!canCraftShovel()) return false;
+  state.shovelCrafted = true;
+  saveState();
+  return true;
+}
+
+export function rollTreasureMapDrop(tileType, currentMineIdx) {
+  const sov = getSovereignSummary();
+  if ((state.treasureMaps || []).length >= sov.maxMaps) return null;
+  const baseChance = tileType === 3 ? 0.045 : tileType === 2 ? 0.016 : 0.008;
+  if (Math.random() > baseChance * sov.mapDropMult) return null;
+  const maxUnlocked = Math.max(...state.unlockedMines);
+  const targetMine = Math.min(maxUnlocked, Math.random() < 0.6 ? currentMineIdx : Math.floor(Math.random() * (maxUnlocked + 1)));
+  const targetFloor = 1 + Math.floor(Math.random() * MINES[targetMine].floors);
+  const mapObj = {
+    id: `map_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+    mineIdx: targetMine,
+    floor: targetFloor,
+    x: 4 + Math.floor(Math.random() * 13),
+    y: 4 + Math.floor(Math.random() * 13)
+  };
+  state.treasureMaps.push(mapObj);
+  saveState();
+  return mapObj;
+}
+
+export function getActiveMapForFloor(mineIdx, floor) {
+  return (state.treasureMaps || []).find((m) => m.mineIdx === mineIdx && m.floor === floor) || null;
+}
+
+export function consumeTreasureMap(mapId) {
+  state.treasureMaps = (state.treasureMaps || []).filter((m) => m.id !== mapId);
+  state.stats.treasureDigs = (state.stats.treasureDigs || 0) + 1;
+  saveState();
+}
+
+export function rollTreasureDiamondDrop(tileType) {
+  state.stats.rocksMined++;
+  const dia = tileType === 3 ? (6 + Math.floor(Math.random() * 4))
+            : tileType === 2 ? (4 + Math.floor(Math.random() * 3))
+            : (2 + Math.floor(Math.random() * 3));
+  if (tileType === 3) state.stats.motherlodes++;
+  state.diamonds += dia;
+  saveState();
+  return dia;
+}
+
 export function getGuardianBonuses() {
   const g = state.purifiedGuardians || [];
   const has = (i) => g.includes(i);
@@ -202,7 +415,6 @@ export function getGuardianBonuses() {
   };
 }
 
-// Collectibles: 3 unique relics per mine (39 total!)
 export function getMineCollectibles(mineIdx) {
   return Array.isArray(state.collectibles[mineIdx]) ? state.collectibles[mineIdx] : [];
 }
@@ -300,7 +512,7 @@ export function getMythicSummary() {
 }
 
 export function pendingMythicDiamonds() {
-  const { diaPerHour } = getMythicSummary();
+  const diaPerHour = getMythicSummary().diaPerHour + getSovereignSummary().diaPerHour + getSpaceSummary().diaPerHour;
   if (diaPerHour <= 0) return 0;
   return Math.floor(Math.min(24, Math.max(0, (Date.now() - state.lastDiamondCollect) / 3600000)) * diaPerHour);
 }
@@ -310,12 +522,12 @@ export function collectMythicDiamonds() {
 }
 
 export function getCasinoLuck() {
-  const saloonLv = state.colony.saloon || 0, myth = getMythicSummary(), grd = getGuardianBonuses();
+  const saloonLv = state.colony.saloon || 0, myth = getMythicSummary(), grd = getGuardianBonuses(), sov = getSovereignSummary(), sp = getSpaceSummary();
   return {
     saloonLv,
-    luckPct: Math.round((saloonLv * 8) + (myth.casinoLuckBonus * 100) + (grd.casinoLuck * 100)),
-    winBoost: saloonLv * 0.032 + myth.casinoLuckBonus * 0.16 + grd.casinoLuck * 0.12,
-    payoutMult: (1 + saloonLv * 0.08 + grd.casinoLuck) * myth.casinoJackpotMult
+    luckPct: Math.round((saloonLv * 8) + (myth.casinoLuckBonus * 100) + (grd.casinoLuck * 100) + (sov.casinoLuckBonus * 100) + (sp.casinoLuckBonus * 100)),
+    winBoost: saloonLv * 0.032 + myth.casinoLuckBonus * 0.16 + grd.casinoLuck * 0.12 + sov.casinoLuckBonus * 0.14 + sp.casinoLuckBonus * 0.16,
+    payoutMult: (1 + saloonLv * 0.08 + grd.casinoLuck) * myth.casinoJackpotMult * sov.casinoPayoutMult * sp.casinoPayoutMult
   };
 }
 
@@ -349,15 +561,15 @@ export function getColonySummary() {
     const lvl = state.colony[b.id] || 0;
     if (lvl > 0) { built++; totalLvls += lvl; gpm += b.gpm * lvl; pop += b.pop * lvl; spd += b.spd * lvl; sell += b.sell * lvl; hp += b.hp * lvl; gem += b.gem * lvl; }
   }
-  const myth = getMythicSummary(), grd = getGuardianBonuses(), aiMult = hasResearch('ai_colony') ? 1.4 : 1;
+  const myth = getMythicSummary(), grd = getGuardianBonuses(), sov = getSovereignSummary(), sp = getSpaceSummary(), aiMult = hasResearch('ai_colony') ? 1.4 : 1;
   return {
-    gpm: Math.round((gpm * prestigeMult() * aiMult * myth.colonyGoldMult * grd.colonyGpm) + myth.gpmBonus),
+    gpm: Math.round((gpm * prestigeMult() * aiMult * myth.colonyGoldMult * grd.colonyGpm) + myth.gpmBonus + sov.gpm + sp.gpm),
     pop, spd, sell, hp, gem, built, totalLvls,
-    regenPerSec: (state.colony.clinic || 0) * 1.6 + myth.regenBonus + grd.regenBonus,
-    armorPct: Math.min(0.75, (state.colony.fort || 0) * 0.064 + myth.armorBonus + grd.armorBonus),
+    regenPerSec: (state.colony.clinic || 0) * 1.6 + myth.regenBonus + grd.regenBonus + sov.regenBonus + sp.regenBonus,
+    armorPct: Math.min(0.82, (state.colony.fort || 0) * 0.064 + myth.armorBonus + grd.armorBonus + sov.armorBonus),
     stunReduce: Math.min(0.72, (state.colony.resort || 0) * 0.12),
-    gemUpgradeChance: (state.colony.refinery || 0) * 0.05,
-    diamondBonus: (state.colony.spaceport || 0) * 0.016 + myth.diaDropBonus + grd.diaChance,
+    gemUpgradeChance: (state.colony.refinery || 0) * 0.05 + sov.gemUpgradeBonus,
+    diamondBonus: (state.colony.spaceport || 0) * 0.016 + myth.diaDropBonus + grd.diaChance + sov.diaDropBonus + sp.diaDropBonus,
     labLevel: state.colony.academy || 0
   };
 }
@@ -429,24 +641,24 @@ export function doPrestige() {
 }
 
 export function getStats(inDiamondRift = false) {
-  const now = Date.now(), miner = activeMiner(), col = getColonySummary(), myth = getMythicSummary(), grd = getGuardianBonuses(), eq = getEquipLevels();
+  const now = Date.now(), miner = activeMiner(), col = getColonySummary(), myth = getMythicSummary(), grd = getGuardianBonuses(), sov = getSovereignSummary(), sp = getSpaceSummary(), eq = getEquipLevels();
   const spdMult = now < state.boosts.speedUntil ? 1.8 : 1;
   const visBonus = (now < state.boosts.visUntil ? 3.2 : 0) + (state.perks.drone ? 1.2 : 0) + miner.vis + (hasResearch('q_lamp') ? 2.4 : 0) + myth.lightBonus + grd.lightBonus;
   const droneSpd = state.perks.drone ? 1.12 : 1;
   const resSpd = (hasResearch('carbide') ? 1.2 : 1) * (hasResearch('overdrive') ? 1.32 : 1);
   const resDps = (hasResearch('plasma') ? 1.28 : 1) * (hasResearch('overdrive') ? 1.32 : 1);
-  const resMove = (hasResearch('exoboots') ? 1.24 : 1) * myth.moveSpdMult * grd.moveSpd;
+  const resMove = (hasResearch('exoboots') ? 1.24 : 1) * myth.moveSpdMult * grd.moveSpd * sov.moveSpdMult;
 
   const baseMineMs = inDiamondRift ? DIAMOND_RIFT_MINE.mineMs : MINES[state.currentMine].mineMs;
-  const pickPower = (1 + eq.pick * 0.32) * spdMult * droneSpd * miner.spd * (1 + col.spd) * resSpd * myth.mineSpdMult * grd.mineSpd;
-  const moveSpeed = Math.min(7.0, 1.56 * (1 + eq.boots * 0.144) * Math.sqrt(miner.spd) * resMove * (spdMult > 1 ? 1.36 : 1));
+  const pickPower = (1 + eq.pick * 0.32) * spdMult * droneSpd * miner.spd * (1 + col.spd) * resSpd * myth.mineSpdMult * grd.mineSpd * sov.mineSpdMult * sp.mineSpdMult;
+  const moveSpeed = Math.min(7.5, 1.56 * (1 + eq.boots * 0.144) * Math.sqrt(miner.spd) * resMove * (spdMult > 1 ? 1.36 : 1));
 
   return {
-    mineTimeMs: Math.max(55, Math.round(baseMineMs / pickPower)),
-    bossDps: 28 * pickPower * resDps * myth.dpsMult * grd.dpsMult,
+    mineTimeMs: Math.max(50, Math.round(baseMineMs / pickPower)),
+    bossDps: 28 * pickPower * resDps * myth.dpsMult * grd.dpsMult * sov.dpsMult * sp.dpsMult,
     moveSpeed,
-    visRadius: 3.0 + eq.helmet * 0.96 + visBonus,
-    maxHp: 50 + (eq.pick + eq.boots + eq.helmet) * 12 + miner.hp + col.hp + myth.hpBonus + grd.hpBonus,
+    visRadius: 3.6 + eq.helmet * 0.96 + visBonus,
+    maxHp: 50 + (eq.pick + eq.boots + eq.helmet) * 12 + miner.hp + col.hp + myth.hpBonus + grd.hpBonus + sov.hpBonus + sp.hpBonus,
     regenPerSec: col.regenPerSec,
     armorPct: col.armorPct,
     stunReduce: col.stunReduce,
@@ -457,7 +669,7 @@ export function getStats(inDiamondRift = false) {
 }
 
 export function rollGemDrop(tileType) {
-  const mine = MINES[state.currentMine], miner = activeMiner(), col = getColonySummary(), myth = getMythicSummary(), grd = getGuardianBonuses();
+  const mine = MINES[state.currentMine], miner = activeMiner(), col = getColonySummary(), myth = getMythicSummary(), grd = getGuardianBonuses(), sov = getSovereignSummary(), sp = getSpaceSummary();
   const keys = Object.keys(GEMS), total = mine.weights.reduce((a, b) => a + b, 0);
   let r = Math.random() * total, idx = 0;
   for (let i = 0; i < keys.length; i++) { r -= mine.weights[i]; if (r <= 0) { idx = i; break; } }
@@ -466,7 +678,7 @@ export function rollGemDrop(tileType) {
   const chosen = keys[idx], [minY, maxY] = mine.yield;
   const resMult = (hasResearch('magnet') ? 1.16 : 1) * (hasResearch('overdrive') ? 1.32 : 1);
   const mineSetBonus = state.claimedCollectibleSets.includes(state.currentMine) ? 1.15 : 1;
-  const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult() * miner.gems * (1 + col.gem) * resMult * myth.gemMult * grd.gemMult * mineSetBonus;
+  const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult() * miner.gems * (1 + col.gem) * resMult * myth.gemMult * grd.gemMult * sov.gemMult * sp.gemMult * mineSetBonus;
   const qty = Math.floor((minY + Math.random() * (maxY - minY)) * mult);
   state.gems[chosen] += qty; state.stats.rocksMined++;
 
@@ -476,7 +688,8 @@ export function rollGemDrop(tileType) {
     const chance = (0.06 + col.diamondBonus) * (hasResearch('crystal') ? 2 : 1);
     if (Math.random() < chance) { diaFound = 1; state.diamonds += 1; }
   }
-  saveState(); return { quality: chosen, qty, jackpot: tileType === 3, diaFound };
+  const mapDrop = rollTreasureMapDrop(tileType, state.currentMine);
+  saveState(); return { quality: chosen, qty, jackpot: tileType === 3, diaFound, mapDrop };
 }
 
 export function clearCurrentMine() {
@@ -493,11 +706,10 @@ export function clearCurrentMine() {
   if (next < MINES.length && state.solvedPuzzles.includes(idx) && !state.unlockedMines.includes(next)) {
     state.unlockedMines.push(next); unlockedName = MINES[next].name; unlockedIdx = next;
   }
-  const myth = getMythicSummary(), bankBonus = 1 + (state.colony.bank || 0) * 0.08;
-  // Substantial Mine-Clear Rewards (huge First-Clear Crown Cache + repeatable Boss Bounty!)
+  const myth = getMythicSummary(), sov = getSovereignSummary(), bankBonus = 1 + (state.colony.bank || 0) * 0.08;
   const firstClearGold = firstClear ? Math.round(1500 * (idx + 1) * prestigeMult()) : 0;
   const firstClearDia = firstClear ? 5 * (1 + Math.floor(idx / 3)) : 0;
-  const bonusGold = Math.round((200 + idx * 180) * prestigeMult() * bankBonus * myth.bossGoldMult) + firstClearGold;
+  const bonusGold = Math.round((200 + idx * 180) * prestigeMult() * bankBonus * myth.bossGoldMult * sov.bossGoldMult) + firstClearGold;
   const diaBonus = ((2 + Math.floor(idx / 3)) * (hasResearch('crystal') ? 2 : 1)) + firstClearDia;
   addGold(bonusGold); state.diamonds += diaBonus; saveState();
   return { bonusGold, diaBonus, unlockedName, unlockedIdx, firstClear, mineIdx: idx, needsPuzzle: next < MINES.length && !state.solvedPuzzles.includes(idx) };
@@ -516,8 +728,8 @@ export function sellGem(q) {
   const rate = GEMS[q].rate, units = Math.floor(state.gems[q] / rate);
   if (units <= 0) return 0;
   state.gems[q] -= units * rate;
-  const col = getColonySummary(), myth = getMythicSummary(), grd = getGuardianBonuses(), od = hasResearch('overdrive') ? 1.32 : 1;
-  const earned = Math.round(units * (state.perks.vip ? 2 : 1) * prestigeMult() * (1 + col.sell) * od * myth.sellMult * grd.sellMult);
+  const col = getColonySummary(), myth = getMythicSummary(), grd = getGuardianBonuses(), sov = getSovereignSummary(), sp = getSpaceSummary(), od = hasResearch('overdrive') ? 1.32 : 1;
+  const earned = Math.round(units * (state.perks.vip ? 2 : 1) * prestigeMult() * (1 + col.sell) * od * myth.sellMult * grd.sellMult * sov.sellMult * sp.sellMult);
   addGold(earned); saveState(); return earned;
 }
 export function sellAllGems() { return Object.keys(GEMS).reduce((s, q) => s + sellGem(q), 0); }
