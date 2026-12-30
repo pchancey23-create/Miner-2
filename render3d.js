@@ -1,363 +1,326 @@
-import { state, MINES, getMineCollectibles, totalCollectiblesFound } from './economy.js?v=20';
-import { sfx } from './sfx.js?v=1';
+import * as THREE from 'three';
 
-// THE SHATTERED STAR-CROWN: 13 Crystal Sanctum Guardians + 39 Hidden Mine Collectibles!
-export const GUARDIANS = [
-  {
-    mineIdx: 0, name: 'Scarlett, Ember Warden', img: 'assets/scarlett.jpg', color: '#f43f5e',
-    relic: 'Ember Crown Shard', blessing: '+15% Permanent Mining Speed',
-    collectibles: ['🔥 Fossilized Cinder', '⚒️ Forgemaster\'s Signet', '🌋 Volcanic Heartstone'],
-    victoryLine: 'Impressive swing, handsome~ You shattered the dark corruption sealing my Coal Sanctum! Keep my Ember Crown Shard—it\'ll make your pickaxe strike like wildfire.',
-    heroReply: 'One shard of the Star-Crown reclaimed! Tell me where the deeper veins lead, Scarlett.',
-    closingLine: 'Follow the glowing copper tremors below... and stop by the Guild Hall anytime you want to compare sparks. 🔥'
-  },
-  {
-    mineIdx: 1, name: 'Tiffany, Gilded Vanguard', img: 'assets/tiffany.jpg', color: '#f59e0b',
-    relic: 'Sun-Copper Shard', blessing: '+15% Permanent Movement Speed',
-    collectibles: ['🪙 Sunken Guild Coin', '🧭 Brass Astrolabe', '⚡ Conductive Amber'],
-    victoryLine: 'Ooh, quick on your feet AND strong enough to crack the Copper Sentinel! I like a miner who knows how to take charge~',
-    heroReply: 'That boss packed a punch, but the Star-Crown won\'t rebuild itself!',
-    closingLine: 'Take my Sun-Copper Shard, darling—you\'ll glide through the deep shafts faster than ever. ✨'
-  },
-  {
-    mineIdx: 2, name: 'Roxanne, Sapphire Oracle', img: 'assets/roxanne.jpg', color: '#0284c7',
-    relic: 'Azure Vein Shard', blessing: '+20% Permanent Gem Drops',
-    collectibles: ['🔷 Starlight Prism', '🗝️ Ironclad Cipher', '🌊 Abyssal Pearl'],
-    victoryLine: 'My visions showed a tall, dark, mustachioed hero breaking the Iron Sanctum\'s curse—seeing you up close is even better~',
-    heroReply: 'Flattery aside, Roxanne, the veins down here are humming with ancient magic.',
-    closingLine: 'With my Azure Vein Shard, every rock you shatter will overflow with gems. Come visit me in the Codex anytime! 💎'
-  },
-  {
-    mineIdx: 3, name: 'Jade, Verdant Keeper', img: 'assets/jade.jpg', color: '#059669',
-    relic: 'Emerald Trade Shard', blessing: '+18% Permanent Gem Sell Gold',
-    collectibles: ['🌿 Petrified Blossom', '💍 Jadeite Ring', '🐉 Carved Wyrm Idol'],
-    victoryLine: 'You freed the Emerald Cavern without breaking a sweat! A man with that kind of stamina deserves a royal reward~',
-    heroReply: 'Every shard brings Sakura Isle closer to its golden age.',
-    closingLine: 'Carry my Emerald Trade Shard—merchants across the archipelago will pay top gold for your haul! 💚'
-  },
-  {
-    mineIdx: 4, name: 'Amber, Crimson Blade', img: 'assets/amber.jpg', color: '#dc2626',
-    relic: 'Ruby Fury Shard', blessing: '+25% Permanent Combat DPS',
-    collectibles: ['🗡️ Crimson Hilt', '🔥 Phoenix Feather', '👑 Ruby Medallion'],
-    victoryLine: 'Hah! Now THAT was a fight! You\'ve got fire in your eyes and steel in those arms, miner—care for a rematch later? 😉',
-    heroReply: 'Only if we\'re sparring on the surface, Amber. The Ruby Sanctum is clear!',
-    closingLine: 'Take my Ruby Fury Shard—monsters and bosses below won\'t stand a chance against your strike! 💥'
-  },
-  {
-    mineIdx: 5, name: 'Crystal, Frost Sovereign', img: 'assets/crystal.jpg', color: '#00e5ff',
-    relic: 'Glacier Diamond Shard', blessing: '+5% Rare 💎 Diamond Drop',
-    collectibles: ['❄️ Eternal Snowflake', '💎 Faceted Tear', '🔮 Frost Mirror'],
-    victoryLine: 'You melted right through the Diamond Sanctum\'s frozen seal... I haven\'t felt this warm in a thousand years~',
-    heroReply: 'Wait till you see the colony we\'re building up on the island.',
-    closingLine: 'Keep my Glacier Diamond Shard close—rare Diamonds will answer your call in every Motherlode! ❄️'
-  },
-  {
-    mineIdx: 6, name: 'Vixen, Emerald Alchemist', img: 'assets/vixen.jpg', color: '#65a30d',
-    relic: 'Vitality Core Shard', blessing: '+75 Max HP & +3 HP/s Regen',
-    collectibles: ['🧪 Radiant Vial', '🦎 Glowing Amber Lizard', '⚛️ Isotope Relic'],
-    victoryLine: 'Ooh, you survived the Uranium Vault AND tamed its Core Boss? My heart is racing—let me patch you up, handsome~',
-    heroReply: 'Your alchemy is wild, Vixen—these caverns are glowing bright green!',
-    closingLine: 'My Vitality Core Shard will keep your health surging even in the deadliest depths. 💚'
-  },
-  {
-    mineIdx: 7, name: 'Sasha, Silver High-Roller', img: 'assets/sasha.jpg', color: '#6366f1',
-    relic: 'Fortune Silver Shard', blessing: '+22% Casino Luck & Payouts',
-    collectibles: ['🎲 Platinum Die', '🃏 Gilded Ace', '🥂 Velvet Token'],
-    victoryLine: 'All-in against the Titanium Boss and you walked away with the pot! You\'re my kind of high-roller, darling~ 🎰',
-    heroReply: 'Luck helps, Sasha, but a heavy pickaxe settles the odds.',
-    closingLine: 'Take my Fortune Silver Shard to the Vegas Casino—watch those reels light up in your favor! ✨'
-  },
-  {
-    mineIdx: 8, name: 'Gigi, Golden Sovereign', img: 'assets/gigi.jpg', color: '#eab308',
-    relic: 'Bullion Crown Shard', blessing: '+25% Colony Gold/min',
-    collectibles: ['🏆 Royal Chalice', '⚖️ Merchant Scales', '🌟 Sunburst Brooch'],
-    victoryLine: 'Darling, you are positively dazzling! Clearing the Platinum Sanctum proves you\'re worthy of an empire~',
-    heroReply: 'Our colony on Sakura Isle is already booming—this shard will take it to the next level.',
-    closingLine: 'With my Bullion Crown Shard, your island treasury will overflow day and night! 🌟'
-  },
-  {
-    mineIdx: 9, name: 'Lola, Amethyst Shadow', img: 'assets/lola.jpg', color: '#9333ea',
-    relic: 'Skeleton Vault Shard', blessing: '+1 Free Mine Key Every Floor',
-    collectibles: ['🗝️ Obsidian Masterkey', '🔮 Void Geode', '🌙 Crescent Amulet'],
-    victoryLine: 'Quiet, fearless, and irresistible in the dark... you unlocked the Obsidian Sanctum straight into my heart~ 😉',
-    heroReply: 'Locked vaults won\'t slow us down now, Lola.',
-    closingLine: 'My Skeleton Vault Shard gives you an extra Mine Key on every single floor you enter! 🗝️'
-  },
-  {
-    mineIdx: 10, name: 'Misty, Mythril Sentinel', img: 'assets/misty.jpg', color: '#0d9488',
-    relic: 'Aegis Mythril Shard', blessing: '-18% Monster & Boss Damage',
-    collectibles: ['🛡️ Mythril Crest', '💧 Pure Dewdrop', '🐚 Singing Shell'],
-    victoryLine: 'You stood your ground against the Mythril Titan! Few heroes have your grit—or your charm~',
-    heroReply: 'Only two Sanctums left before the Star-Crown is whole again.',
-    closingLine: 'Wear my Aegis Mythril Shard—it\'ll shield you from the heaviest blows in the Quantum Core! 🛡️'
-  },
-  {
-    mineIdx: 11, name: 'Nova, Starlight Weaver', img: 'assets/nova.jpg', color: '#db2777',
-    relic: 'Quantum Beacon Shard', blessing: '+2.5 Light & Free Ore/Relic Sonar',
-    collectibles: ['🌌 Nebula Fragment', '📡 Chrono Compass', '🌠 Comet Shard'],
-    victoryLine: 'Cosmic energy is crackling between us, hero! You tore open the Quantum Core like it was nothing~ ✨',
-    heroReply: 'One final Sanctum remains—the Astral Sanctum!',
-    closingLine: 'My Quantum Beacon Shard illuminates the darkest tunnels and activates permanent Ore & Relic Sonar! 🌌'
-  },
-  {
-    mineIdx: 12, name: 'Elena, Astral Empress', img: 'assets/elena.jpg', color: '#ec4899',
-    relic: 'Heart of the Star-Crown', blessing: '+25% ALL Stats Permanently!',
-    collectibles: ['👑 Crown Diadem', '🌟 Eternal Star-Core', '📜 Astral Codex'],
-    victoryLine: 'You conquered all thirteen Sanctums and purified the Heart of the Star-Crown! Come closer, Sovereign of the Deep~ 💖',
-    heroReply: 'Together with every Guardian, the Star-Crown is finally reforged!',
-    closingLine: 'Sakura Isle and Celestial Isle shine brighter than ever—all 13 Guardians stand beside you, Legend! 👑✨'
+function makeCaveTextures(baseHex, fleckHex, repeat = 1) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d'); ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 256, 256);
+  const b = document.createElement('canvas'); b.width = 256; b.height = 256;
+  const bctx = b.getContext('2d'); bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, 256, 256);
+
+  for (let i = 0; i < 800; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, r = 2 + Math.random() * 12, ang = Math.random() * Math.PI;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(0,0,0,0.32)' : i % 3 === 1 ? 'rgba(255,255,255,0.08)' : fleckHex;
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.65, ang, 0, Math.PI * 2); ctx.fill();
+    bctx.fillStyle = i % 2 === 0 ? '#bcbcbc' : '#4a4a4a';
+    bctx.beginPath(); bctx.ellipse(x, y, r, r * 0.65, ang, 0, Math.PI * 2); bctx.fill();
   }
-];
-
-const ARIA_LINES = [
-  'Welcome back to the Crystal Guild Hall, handsome~ 💖 Ready to dive deeper and reclaim another Star-Crown Shard?',
-  'Tip from your Guild Master: watch for tall glowing Cyan-Gold light beams in the mines—those are rare Collectibles! Find all 3 in a mine for a massive Mastery Cache! ✨',
-  'Every Mine Boss you clear purifies its Crystal Guardian and permanently stacks her blessing onto your stats—no swapping needed! 😘',
-  'Look at you, covered in crystal dust and looking dangerously heroic~ Let\'s check your Codex or head back down to the veins!',
-  'Don\'t forget to spend your haul on Sakura Isle or try your luck at the 6 HD Vegas Slots—especially once Sasha\'s Fortune Shard is yours! 🎰',
-  'Twelve Guardians... thirteen Sanctums... and one unstoppable mustachioed hero holding it all together. I knew I picked the right champion~ 🌸'
-];
-
-function ensureStoryCss() {
-  if (document.getElementById('story-anime-css')) return;
-  const st = document.createElement('style');
-  st.id = 'story-anime-css';
-  st.textContent = `
-    @keyframes animeBreathe {
-      0%, 100% { transform: scale(1.03) translateY(0px); }
-      50% { transform: scale(1.065) translateY(-4px); }
-    }
-    .anime-stage-img {
-      width: 100%; height: 100%; object-fit: cover; object-position: center 14%;
-      display: block; animation: animeBreathe 5.2s ease-in-out infinite;
-      filter: contrast(1.05) saturate(1.12);
-    }
-  `;
-  document.head.appendChild(st);
+  ctx.strokeStyle = 'rgba(0,0,0,0.42)'; ctx.lineWidth = 2.5;
+  bctx.strokeStyle = '#181818'; bctx.lineWidth = 3;
+  for (let i = 0; i < 22; i++) {
+    ctx.beginPath(); bctx.beginPath();
+    let x = Math.random() * 256, y = Math.random() * 256; ctx.moveTo(x, y); bctx.moveTo(x, y);
+    for (let s = 0; s < 4; s++) { x += (Math.random() - 0.5) * 42; y += (Math.random() - 0.5) * 42; ctx.lineTo(x, y); bctx.lineTo(x, y); }
+    ctx.stroke(); bctx.stroke();
+  }
+  const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(repeat, repeat); map.colorSpace = THREE.SRGBColorSpace;
+  const bump = new THREE.CanvasTexture(b); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(repeat, repeat);
+  return { map, bump };
 }
 
-let activeStages = [];
-export function disposeStoryStages() {
-  activeStages.forEach((s) => s.dispose());
-  activeStages = [];
+function makeOrganicBoulderGeo(radius = 0.62, detail = 2, seed = 1) {
+  const geo = new THREE.IcosahedronGeometry(radius, detail);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+    const n = 1 + Math.sin(vx * 4.3 + seed) * 0.14 + Math.cos(vy * 3.7 + seed * 2) * 0.12 + Math.sin(vz * 4.9 - seed) * 0.12;
+    pos.setXYZ(i, vx * n, vy * n, vz * n);
+  }
+  geo.computeVertexNormals(); return geo;
 }
 
-function mountPortraitStage(container, imgUrl, accent = '#ff4da6', heightPx = 300) {
-  ensureStoryCss();
-  const wrap = document.createElement('div');
-  wrap.style.cssText = `position:relative;width:100%;height:${heightPx}px;border-radius:16px;overflow:hidden;border:2px solid ${accent};background:radial-gradient(circle at 50% 25%, #3b0764, #090d16);box-shadow:0 12px 32px rgba(0,0,0,0.85), 0 0 22px ${accent}55;`;
+export class Mine3DRenderer {
+  constructor(canvas, fxCanvas, gridSize = 21) {
+    this.canvas = canvas; this.fxCanvas = fxCanvas; this.fxCtx = fxCanvas.getContext('2d'); this.grid = gridSize;
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x070b16); this.scene.fog = new THREE.FogExp2(0x070b16, 0.036);
+    this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 80);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.38;
 
-  const imgEl = document.createElement('img');
-  imgEl.className = 'anime-stage-img';
-  imgEl.src = imgUrl;
+    this.hemi = new THREE.HemisphereLight(0xbae6fd, 0x261a14, 0.85); this.scene.add(this.hemi);
+    this.dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9); this.dirLight.position.set(12, 20, 14);
+    this.dirLight.castShadow = true; this.dirLight.shadow.mapSize.set(1024, 1024); this.scene.add(this.dirLight);
+    this.headlamp = new THREE.PointLight(0xfff4d6, 5.4, 15, 1.3); this.headlamp.castShadow = true; this.scene.add(this.headlamp);
 
-  const vignette = document.createElement('div');
-  vignette.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0) 60%, rgba(9,13,22,0.75) 100%);';
+    const floorTex = makeCaveTextures('#1e1b22', 'rgba(90,80,80,0.18)', 8);
+    this.floorTex = floorTex.map; this.floorBump = floorTex.bump;
+    this.floorMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(gridSize + 6, gridSize + 6),
+      new THREE.MeshStandardMaterial({ map: this.floorTex, bumpMap: this.floorBump, bumpScale: 0.15, roughness: 0.78, metalness: 0.1 })
+    );
+    this.floorMesh.rotation.x = -Math.PI / 2; this.floorMesh.position.set(gridSize / 2 - 0.5, 0, gridSize / 2 - 0.5); this.floorMesh.receiveShadow = true;
+    this.scene.add(this.floorMesh);
 
-  const fxCanvas = document.createElement('canvas');
-  fxCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;';
+    this.worldGroup = new THREE.Group(); this.scene.add(this.worldGroup);
+    this.tileMeshes = new Map(); this.enemyMeshes = new Map(); this.particles = []; this.torchLights = [];
+    this.bossGroup = null; this.bossRing = null;
+    this.wallGeos = [makeOrganicBoulderGeo(0.72, 2, 1.1), makeOrganicBoulderGeo(0.74, 2, 2.7), makeOrganicBoulderGeo(0.7, 2, 4.3)];
+    this.rockGeo = makeOrganicBoulderGeo(0.42, 2, 5.5); this.partGeo = new THREE.OctahedronGeometry(0.085, 0);
 
-  wrap.append(imgEl, vignette, fxCanvas);
-  container.appendChild(wrap);
+    const moteGeo = new THREE.BufferGeometry();
+    const motePos = new Float32Array(120 * 3);
+    for (let i = 0; i < 120; i++) { motePos[i * 3] = Math.random() * gridSize; motePos[i * 3 + 1] = 0.4 + Math.random() * 2.2; motePos[i * 3 + 2] = Math.random() * gridSize; }
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    this.dustMotes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xfef08a, size: 0.08, transparent: true, opacity: 0.5 }));
+    this.scene.add(this.dustMotes);
 
-  let curAccent = accent;
-  const fctx = fxCanvas.getContext('2d');
-  const sparks = Array.from({ length: 24 }, () => ({
-    x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 3.0,
-    vy: 0.0012 + Math.random() * 0.0022, vx: (Math.random() - 0.5) * 0.001, ph: Math.random() * 6
-  }));
+    this.minerGroup = this._buildMiner(); this.scene.add(this.minerGroup);
+    this.droneMesh = this._buildDrone(); this.scene.add(this.droneMesh);
+    this.resize();
+  }
 
-  let raf = null, disposed = false;
-  const animate = (now) => {
-    if (disposed) return;
-    raf = requestAnimationFrame(animate);
+  _buildMiner() {
+    const g = new THREE.Group();
+    const skin = new THREE.MeshPhysicalMaterial({ color: 0xf6cfa9, roughness: 0.36, clearcoat: 0.1 });
+    this.suitMat = new THREE.MeshPhysicalMaterial({ color: 0x2563eb, roughness: 0.32, metalness: 0.18, clearcoat: 0.28 });
+    this.sleeveMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42 });
+    this.hatMat = new THREE.MeshPhysicalMaterial({ color: 0xfacc15, metalness: 0.45, roughness: 0.2, clearcoat: 0.6 });
+    const leather = new THREE.MeshStandardMaterial({ color: 0x5c2d0c, roughness: 0.65 });
+
+    this.legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.24, 8, 12), this.sleeveMat); this.legL.position.set(-0.11, 0.2, 0); this.legL.castShadow = true;
+    this.legR = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.24, 8, 12), this.sleeveMat); this.legR.position.set(0.11, 0.2, 0); this.legR.castShadow = true;
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.25, 10, 16), this.suitMat); torso.position.y = 0.57; torso.castShadow = true;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 14), leather); belt.position.y = 0.44;
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.17), leather); pack.position.set(0, 0.6, -0.2);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.205, 18, 18), skin); head.position.y = 0.96; head.castShadow = true;
+    const blackHair = new THREE.MeshPhysicalMaterial({ color: 0x0b0e17, roughness: 0.25, clearcoat: 0.8 });
+    const hairBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.195, 0.38, 10, 14), blackHair); hairBack.position.set(0, 0.78, -0.14);
+    const hairL = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.34, 8, 10), blackHair); hairL.position.set(-0.185, 0.8, -0.02);
+    const hairR = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.34, 8, 10), blackHair); hairR.position.set(0.185, 0.8, -0.02);
+    const stacheL = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.09, 6, 8), blackHair); stacheL.position.set(-0.052, 0.89, 0.198); stacheL.rotation.z = 1.25;
+    const stacheR = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.09, 6, 8), blackHair); stacheR.position.set(0.052, 0.89, 0.198); stacheR.rotation.z = -1.25;
+    const soulPatch = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.065, 6), blackHair); soulPatch.position.set(0, 0.82, 0.196); soulPatch.rotation.x = Math.PI;
+
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.235, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), this.hatMat); helmet.position.y = 1.0;
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef08a, emissiveIntensity: 2.2 }));
+    lamp.rotation.x = Math.PI / 2; lamp.position.set(0, 1.1, 0.21);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false }));
+    beam.rotation.x = -Math.PI / 2; beam.position.set(0, 1.08, 1.35);
+
+    this.pickArm = new THREE.Group(); this.pickArm.position.set(0.27, 0.68, 0.05);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.24, 8, 10), this.sleeveMat); arm.position.set(0, -0.06, 0.14); arm.rotation.x = Math.PI / 3;
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.62, 10), leather); handle.position.set(0, 0.08, 0.35); handle.rotation.x = Math.PI / 2.2;
+    const pickHead = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.038, 10, 16, Math.PI * 0.8), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55, metalness: 0.9, roughness: 0.12 }));
+    pickHead.position.set(0, 0.23, 0.46); pickHead.rotation.y = Math.PI / 2;
+    this.pickArm.add(arm, handle, pickHead);
+
+    g.add(this.legL, this.legR, torso, belt, pack, head, hairBack, hairL, hairR, stacheL, stacheR, soulPatch, helmet, lamp, beam, this.pickArm);
+    return g;
+  }
+
+  _buildDrone() {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.0, metalness: 0.65, clearcoat: 0.8 }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.025, 10, 24), new THREE.MeshBasicMaterial({ color: 0xfde047 })); ring.rotation.x = Math.PI / 2;
+    g.add(body, ring); g.visible = false; return g;
+  }
+
+  resize() {
+    const w = this.canvas.parentElement?.clientWidth || window.innerWidth, h = this.canvas.parentElement?.clientHeight || 480;
+    this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); this.renderer.setSize(w, h, false);
+    this.fxCanvas.width = w; this.fxCanvas.height = h;
+  }
+
+  clearBoss() {
+    if (this.bossGroup) { this.scene.remove(this.bossGroup); this.bossGroup = null; }
+    if (this.bossRing) { this.scene.remove(this.bossRing); this.bossRing = null; }
+  }
+
+  syncMap(map, elev, mine) {
+    while (this.worldGroup.children.length) this.worldGroup.remove(this.worldGroup.children[0]);
+    this.tileMeshes.clear(); this.enemyMeshes.forEach((m) => this.scene.remove(m)); this.enemyMeshes.clear();
+    this.torchLights = [];
+    this.curMine = mine;
+    const rockHex = mine.rock || '#374151', veinHex = mine.vein || '#38bdf8';
+
+    // DARK MATTE CAVE WALL SCENERY vs. HIGH-CONTRAST GLOWING MINABLE ORE NODES!
+    const wallT = makeCaveTextures(rockHex, 'rgba(0,0,0,0.35)', 1);
+    this.wallMat = new THREE.MeshStandardMaterial({ map: wallT.map, bumpMap: wallT.bump, bumpScale: 0.14, color: 0x6b7280, roughness: 0.96, metalness: 0.02 });
+    this.oreBaseMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, emissive: veinHex, emissiveIntensity: 0.18, roughness: 0.35, metalness: 0.45 });
+    this.terraceMat = new THREE.MeshStandardMaterial({ map: this.floorTex, bumpMap: this.floorBump, bumpScale: 0.12, color: 0x94a3b8, roughness: 0.8 });
+    this.veinMat = new THREE.MeshPhysicalMaterial({ color: veinHex, emissive: veinHex, emissiveIntensity: 1.45, metalness: 0.4, roughness: 0.08, clearcoat: 1.0 });
+    this.goldMat = new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 1.35, metalness: 0.85, roughness: 0.1, clearcoat: 1.0 });
+    this.ringOre1 = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+    this.ringOre2 = new THREE.MeshBasicMaterial({ color: veinHex, transparent: true, opacity: 0.88, side: THREE.DoubleSide });
+    this.ringOre3 = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+
+    const bgCol = mine.isDiamondRift ? 0x061930 : 0x070b16; this.scene.background.setHex(bgCol); this.scene.fog.color.setHex(bgCol);
+
+    const puddleMat = new THREE.MeshPhysicalMaterial({ color: 0x0c4a6e, roughness: 0.05, metalness: 0.6, clearcoat: 1.0, transparent: true, opacity: 0.48 });
+    const N = map.length;
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const t = map[y][x], el = elev[y][x] || 0;
+        if (el > 0 && t !== 5) { const plat = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.74, el * 0.72, 12), this.terraceMat); plat.position.set(x, el * 0.36, y); plat.receiveShadow = true; this.worldGroup.add(plat); }
+        if (t === 0 && el === 0 && ((x * 29 + y * 47) % 19 === 0)) {
+          const pud = new THREE.Mesh(new THREE.CircleGeometry(0.42, 14), puddleMat); pud.rotation.x = -Math.PI / 2; pud.position.set(x, 0.015, y); this.worldGroup.add(pud);
+        }
+        if (t === 5) {
+          let adjOpen = false;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (map[y + dy]?.[x + dx] !== undefined && map[y + dy][x + dx] !== 5) adjOpen = true;
+          if (adjOpen) this._addOrganicCaveWall(x, y);
+        } else if (t !== 0) this.addTileMesh(x, y, t, el);
+      }
+    }
+  }
+
+  _addOrganicCaveWall(x, y) {
+    const g = new THREE.Group(), seed = (x * 17 + y * 31) % 3;
+    const base = new THREE.Mesh(this.wallGeos[seed], this.wallMat); base.position.set(0, 0.62, 0); base.scale.set(1.08, 1.22, 1.08); base.rotation.set(seed * 0.6, (x + y) * 0.8, 0); base.castShadow = true; base.receiveShadow = true; g.add(base);
+    const top = new THREE.Mesh(this.wallGeos[(seed + 1) % 3], this.wallMat); top.position.set((seed - 1) * 0.14, 1.42, ((x % 3) - 1) * 0.12); top.scale.set(0.95, 0.9, 0.95); g.add(top);
+    const h = (x * 73 + y * 19) % 17;
+    if (h === 5) {
+      const torch = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 7), new THREE.MeshBasicMaterial({ color: 0xffb703 })); torch.position.set(0, 1.12, 0.56); g.add(torch);
+      if (this.torchLights.length < 6) {
+        const pt = new THREE.PointLight(0xff9f1c, 2.2, 6.5, 1.5); pt.position.set(0, 1.25, 0.68); g.add(pt); this.torchLights.push(pt);
+      }
+    }
+    g.position.set(x, 0, y); this.worldGroup.add(g);
+  }
+
+  addTileMesh(x, y, t, el = 0) {
+    const key = `${x},${y}`; if (this.tileMeshes.has(key)) this.removeTile(x, y);
+    const g = new THREE.Group(), baseY = el * 0.72;
+    if (t === 1 || t === 2 || t === 3) {
+      // Unmistakable Glowing Minable Ore Node (bright ground ring + metallic ore base + radiant crystal spires!)
+      const sc = t === 3 ? 1.14 : t === 2 ? 0.98 : 0.84;
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.38 * sc, 0.52 * sc, 24).rotateX(-Math.PI / 2), t === 3 ? this.ringOre3 : t === 2 ? this.ringOre2 : this.ringOre1);
+      halo.position.y = 0.03; halo.name = 'pulse'; g.add(halo);
+      const rock = new THREE.Mesh(this.rockGeo, this.oreBaseMat); rock.position.y = 0.34 * sc; rock.scale.setScalar(sc); rock.rotation.set(x * 0.7, y * 1.1, 0); rock.castShadow = true; g.add(rock);
+      const cMat = t === 3 ? this.goldMat : this.veinMat;
+      const cnt = t === 3 ? 7 : t === 2 ? 4 : 2;
+      for (let i = 0; i < cnt; i++) {
+        const a = (i / cnt) * Math.PI * 2 + 0.3;
+        const sp = new THREE.Mesh(new THREE.OctahedronGeometry(t === 3 ? 0.21 : t === 2 ? 0.17 : 0.14, 0), cMat);
+        sp.position.set(Math.cos(a) * 0.22 * sc, 0.44 * sc + (i % 2) * 0.14, Math.sin(a) * 0.22 * sc);
+        sp.scale.set(0.68, 1.65, 0.68); sp.rotation.z = Math.cos(a) * 0.35; g.add(sp);
+      }
+    } else if (t === 4) {
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.46, 0.42, 10), this.terraceMat); ped.position.y = 0.21;
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), new THREE.MeshPhysicalMaterial({ color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 1.5, clearcoat: 1.0 })); orb.position.y = 0.86; orb.name = 'spin'; g.add(ped, orb);
+    } else if (t === 6) {
+      const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 1.18), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 })); ramp.position.set(0, 0.36, 0); ramp.rotation.x = 0.62; g.add(ramp);
+    } else if (t === 7) {
+      const wood = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.55 });
+      [-0.24, 0.24].forEach((lx) => { const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.95, 8), wood); rail.position.set(lx, 0.45, 0); rail.rotation.x = 0.25; g.add(rail); });
+      for (let r = 0; r < 4; r++) { const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8), wood); rung.rotation.z = Math.PI / 2; rung.position.set(0, 0.16 + r * 0.2, 0.06 - r * 0.04); g.add(rung); }
+    } else if (t === 8) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.38, 0.3), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.2 })); frame.position.y = 0.69;
+      const lock = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 10, 18), this.goldMat); lock.position.set(0, 0.72, 0.17); g.add(frame, lock);
+    } else if (t === 9) {
+      const keyG = new THREE.Group(); keyG.position.y = 0.62; keyG.name = 'spin';
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.048, 10, 16), this.goldMat); bow.position.y = 0.14;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.36, 10), this.goldMat); shaft.position.y = -0.1;
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.04), this.goldMat); tooth.position.set(0.07, -0.2, 0);
+      keyG.add(bow, shaft, tooth); g.add(keyG);
+    } else if (t === 10) {
+      // COLLECTIBLE RELIC: Tall Cyan-Gold Light Beacon + Floating Spinning Ancient Relic!
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.38, 3.6, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false }));
+      beam.position.y = 1.8;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.56, 24).rotateX(-Math.PI / 2), this.ringOre3); ring.position.y = 0.04;
+      const relic = new THREE.Group(); relic.position.y = 0.85; relic.name = 'spin';
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), this.goldMat);
+      const orbit = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.035, 8, 22), new THREE.MeshBasicMaterial({ color: 0x00e5ff }));
+      orbit.rotation.x = Math.PI / 3;
+      relic.add(gem, orbit);
+      g.add(beam, ring, relic);
+    }
+    g.position.set(x, baseY, y); this.worldGroup.add(g); this.tileMeshes.set(key, g);
+  }
+
+  removeTile(x, y) { const key = `${x},${y}`, m = this.tileMeshes.get(key); if (m) { this.worldGroup.remove(m); this.tileMeshes.delete(key); } }
+  spawnParticles(wx, wz, hexCss, count = 12, el = 0) {
+    const mat = new THREE.MeshBasicMaterial({ color: hexCss });
+    for (let i = 0; i < count; i++) { const m = new THREE.Mesh(this.partGeo, mat); m.position.set(wx, el * 0.72 + 0.45, wz); this.scene.add(m); this.particles.push({ m, vx: (Math.random() - 0.5) * 0.14, vy: 0.08 + Math.random() * 0.12, vz: (Math.random() - 0.5) * 0.14, life: 30 }); }
+  }
+
+  _buildEnemy(kind) {
+    const g = new THREE.Group(), eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2e63 });
+    if (kind === 'golem') {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.75, emissive: 0xea580c, emissiveIntensity: 0.35 });
+      const body = new THREE.Mesh(makeOrganicBoulderGeo(0.38, 1, 2.2), mat); body.position.y = 0.56;
+      const shL = new THREE.Mesh(makeOrganicBoulderGeo(0.22, 1, 4.1), mat); shL.position.set(-0.36, 0.78, 0);
+      const shR = shL.clone(); shR.position.x = 0.36;
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xfde047 })); core.position.set(0, 0.58, 0.28);
+      g.add(body, shL, shR, core);
+    } else if (kind === 'bandit') {
+      const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.75, 10), new THREE.MeshStandardMaterial({ color: 0x3b0764, roughness: 0.5 })); cloak.position.y = 0.45;
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.5 })); hood.position.y = 0.92;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.08), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x00e5ff, emissiveIntensity: 0.9 })); blade.position.set(0.24, 0.55, 0.22); blade.rotation.x = Math.PI / 3;
+      g.add(cloak, hood, blade);
+    } else {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.45 });
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.24, 8, 12), mat); body.position.y = 0.44;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), mat); head.position.y = 0.82;
+      const earL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 6), mat); earL.position.set(-0.22, 0.85, 0); earL.rotation.z = 1.2;
+      const earR = earL.clone(); earR.position.x = 0.22; earR.rotation.z = -1.2;
+      g.add(body, head, earL, earR);
+    }
+    [-0.07, 0.07].forEach((ex) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeMat); e.position.set(ex, kind === 'goblin' ? 0.84 : 0.94, 0.17); g.add(e); });
+    return g;
+  }
+
+  render({ visX, visY, visElev, playerAngle, stepPhase, digPct, digging, boss, enemies, mine, miner, hasDrone, visRadius, shakeAmt, floats, now }) {
     const t = now * 0.001;
-    const w = wrap.clientWidth || 320, h = wrap.clientHeight || heightPx;
-    if (fxCanvas.width !== w || fxCanvas.height !== h) { fxCanvas.width = w; fxCanvas.height = h; }
-    fctx.clearRect(0, 0, w, h);
-    sparks.forEach((s) => {
-      s.y -= s.vy; s.x += s.vx + Math.sin(t * 1.5 + s.ph) * 0.0006;
-      if (s.y < -0.05) { s.y = 1.05; s.x = Math.random(); }
-      fctx.save();
-      fctx.globalAlpha = 0.45 + Math.sin(t * 4 + s.ph) * 0.35;
-      fctx.fillStyle = curAccent; fctx.shadowColor = curAccent; fctx.shadowBlur = 10;
-      fctx.beginPath(); fctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); fctx.fill();
-      fctx.restore();
+    this.suitMat.color.set(miner.suit); this.sleeveMat.color.set(miner.sleeve); this.hatMat.color.set(miner.hat);
+    const wy = visElev * 0.72;
+    this.minerGroup.position.set(visX, wy + Math.abs(Math.sin(stepPhase)) * 0.07, visY);
+    this.minerGroup.rotation.y = playerAngle;
+    this.legL.rotation.x = Math.sin(stepPhase) * 0.55; this.legR.rotation.x = -Math.sin(stepPhase) * 0.55;
+    this.pickArm.rotation.x = digPct > 0 ? -Math.sin(digPct * Math.PI * 2) * 1.15 : Math.sin(stepPhase) * 0.25;
+    this.headlamp.position.set(visX, wy + 1.55, visY); this.headlamp.distance = Math.max(12, visRadius * 2.7);
+    this.torchLights.forEach((pt, i) => { pt.intensity = 1.9 + Math.sin(t * 9 + i * 2.1) * 0.45; });
+    this.dustMotes.position.y = Math.sin(t * 0.8) * 0.12;
+    this.droneMesh.visible = !!hasDrone;
+    if (hasDrone) { this.droneMesh.position.set(visX + Math.cos(t * 2.4) * 0.65, wy + 1.45 + Math.sin(t * 4) * 0.12, visY + Math.sin(t * 2.4) * 0.65); this.droneMesh.rotation.y = t * 2.5; }
+    this.tileMeshes.forEach((g) => {
+      const sp = g.getObjectByName('spin'); if (sp) sp.rotation.y = t * 2.2;
+      const pl = g.getObjectByName('pulse'); if (pl) pl.scale.setScalar(0.94 + Math.sin(t * 4.5) * 0.08);
     });
-  };
-  raf = requestAnimationFrame(animate);
 
-  const handle = {
-    setVisual(newImg, newAccent) {
-      curAccent = newAccent || '#ff4da6';
-      wrap.style.borderColor = curAccent;
-      wrap.style.boxShadow = `0 12px 32px rgba(0,0,0,0.85), 0 0 22px ${curAccent}55`;
-      imgEl.src = newImg;
-    },
-    dispose() { disposed = true; if (raf) cancelAnimationFrame(raf); }
-  };
-  activeStages.push(handle);
-  return handle;
-}
-
-export function openCutsceneOverlay(steps, onClose = null) {
-  const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(7,5,18,0.93);backdrop-filter:blur(8px);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:14px;';
-  let idx = 0;
-
-  const stageSlot = document.createElement('div');
-  const box = document.createElement('div');
-  box.style.cssText = 'background:linear-gradient(180deg,#1e1b4b,#0f172a);border:2px solid #f472b6;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,0.85);';
-  ov.append(stageSlot, box);
-  document.body.appendChild(ov);
-
-  const stage = mountPortraitStage(stageSlot, steps[0].img, steps[0].color, 320);
-
-  const renderStep = () => {
-    const s = steps[idx];
-    stage.setVisual(s.img, s.color);
-    box.style.borderColor = s.color || '#f472b6';
-    box.innerHTML = `
-      <div style="font-size:15px;font-weight:900;color:${s.color || '#fde047'};">${s.speaker}</div>
-      <div style="font-size:13.5px;color:#f8fafc;line-height:1.5;">${s.text}</div>
-    `;
-    const btn = document.createElement('button');
-    btn.className = 'act-btn';
-    btn.style.cssText = 'width:100%;padding:12px;font-size:13px;background:linear-gradient(180deg,#f472b6,#db2777);color:#fff;';
-    btn.textContent = idx < steps.length - 1 ? 'Next ▶' : (s.btnLabel || 'Claim Reward ✨');
-    btn.addEventListener('click', () => {
-      sfx.coin();
-      if (idx < steps.length - 1) { idx++; renderStep(); }
-      else { stage.dispose(); ov.remove(); if (onClose) onClose(); }
-    });
-    box.appendChild(btn);
-  };
-  renderStep();
-}
-
-export function playGuardianCutscene(mineIdx, rewardInfo = null, onDone = null) {
-  const g = GUARDIANS[mineIdx];
-  if (!g) { if (onDone) onDone(); return; }
-  const rewTxt = rewardInfo ? ` [MINE-CLEAR REWARD: +${rewardInfo.bonusGold.toLocaleString()}g · +${rewardInfo.diaBonus}💎 · Permanent Blessing: ${g.blessing}!]` : ` [Permanent Blessing: ${g.blessing}]`;
-  const steps = [
-    { speaker: `${g.name} · Sanctum Purified!`, color: g.color, img: g.img, text: g.victoryLine },
-    { speaker: 'You · Master Prospector', color: '#38bdf8', img: 'assets/hero.jpg', text: g.heroReply },
-    { speaker: `${g.name} · ${g.relic}`, color: '#fde047', img: g.img, text: g.closingLine + rewTxt, btnLabel: mineIdx === 12 ? 'Reforge the Star-Crown! 👑' : 'Claim Shard & Blessing ✨' }
-  ];
-  if (mineIdx === 12) {
-    steps.push({
-      speaker: 'Guild Master Aria · Star-Crown Reforged!', color: '#ff4da6', img: 'assets/aria.jpg',
-      text: 'All 13 Crystal Sanctums are purified! The Star-Crown blazes above Sakura Isle once more—and every Guardian celebrates their unstoppable hero! 👑💖',
-      btnLabel: 'Celebrate Victory! 🎉'
-    });
-  }
-  openCutsceneOverlay(steps, onDone);
-}
-
-export function openGuildHallCutscene(onGoCodex) {
-  const purified = (state.purifiedGuardians || []).length;
-  const relics = totalCollectiblesFound();
-  let lineIdx = Math.floor(Math.random() * ARIA_LINES.length);
-
-  const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:radial-gradient(circle at 50% 20%,rgba(190,24,93,0.92),rgba(12,8,28,0.97));backdrop-filter:blur(8px);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:14px;';
-
-  const stageSlot = document.createElement('div');
-  const card = document.createElement('div');
-  card.style.cssText = 'background:linear-gradient(180deg,#2e1065,#0f172a);border:2px solid #ff4da6;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 40px rgba(0,0,0,0.85);';
-  ov.append(stageSlot, card);
-  document.body.appendChild(ov);
-
-  const stage = mountPortraitStage(stageSlot, 'assets/aria.jpg', '#ff4da6', 320);
-
-  const renderInner = () => {
-    card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:15px;font-weight:900;color:#fde047;">👑 Guild Master Aria · Crystal Hall</span>
-        <span style="font-size:11px;font-weight:800;color:#38bdf8;">${purified}/13 Shards · ${relics}/39 Relics</span>
-      </div>
-      <div style="font-size:13.5px;color:#f8fafc;line-height:1.48;">"${ARIA_LINES[lineIdx % ARIA_LINES.length]}"</div>
-    `;
-
-    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;';
-    const talkBtn = document.createElement('button'); talkBtn.className = 'act-btn';
-    talkBtn.style.cssText = 'flex:1;padding:11px;background:linear-gradient(180deg,#f472b6,#db2777);color:#fff;';
-    talkBtn.textContent = '💬 Chat with Aria';
-    talkBtn.addEventListener('click', () => { sfx.coin(); lineIdx++; renderInner(); });
-
-    const codexBtn = document.createElement('button'); codexBtn.className = 'act-btn';
-    codexBtn.style.cssText = 'flex:1;padding:11px;background:linear-gradient(180deg,#fde047,#f59e0b);color:#1c1003;';
-    codexBtn.textContent = '📖 Open Codex';
-    codexBtn.addEventListener('click', () => { stage.dispose(); ov.remove(); if (onGoCodex) onGoCodex(); });
-
-    const closeBtn = document.createElement('button'); closeBtn.className = 'act-btn';
-    closeBtn.style.cssText = 'width:100%;padding:9px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;';
-    closeBtn.textContent = 'Leave Guild Hall';
-    closeBtn.addEventListener('click', () => { stage.dispose(); ov.remove(); });
-
-    row.append(talkBtn, codexBtn);
-    card.append(row, closeBtn);
-  };
-  renderInner();
-}
-
-export function renderCodexTab(container) {
-  disposeStoryStages();
-  container.innerHTML = '';
-  const purified = state.purifiedGuardians || [];
-  const relicsFound = totalCollectiblesFound();
-
-  // Top Guild Master Aria Banner
-  const topWrap = document.createElement('div');
-  topWrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
-  const stageSlot = document.createElement('div');
-  topWrap.appendChild(stageSlot);
-  const infoBar = document.createElement('div');
-  infoBar.style.cssText = 'background:linear-gradient(135deg,#2e1065,#131b2e);border:1px solid #f472b6;border-radius:12px;padding:10px 12px;';
-  infoBar.innerHTML = `
-    <div style="font-size:15px;font-weight:900;color:#fde047;">📖 Star-Crown Codex & Collectibles</div>
-    <div class="sub" style="color:#00ff9d;">👑 Guardians Purified: <strong>${purified.length}/13</strong> (All Guardian Blessings stack permanently!)</div>
-    <div class="sub" style="color:#38bdf8;">🏺 Mine Collectibles Found: <strong>${relicsFound}/39</strong> (Find all 3 in a mine for +Gold, +8💎 & +15% Mine Yield!)</div>
-  `;
-  topWrap.appendChild(infoBar);
-  container.appendChild(topWrap);
-  mountPortraitStage(stageSlot, 'assets/aria.jpg', '#ff4da6', 210);
-
-  // 13 Mine Guardian & Collectible Cards
-  GUARDIANS.forEach((g, idx) => {
-    const cleared = purified.includes(idx);
-    const found = getMineCollectibles(idx);
-    const setDone = found.length >= 3;
-
-    const card = document.createElement('div');
-    card.style.cssText = `background:${cleared ? 'linear-gradient(135deg,#1e1b4b,#131b2e)' : '#111827'};border:2px solid ${setDone ? '#fde047' : cleared ? g.color : '#24324d'};border-radius:14px;padding:10px;display:flex;gap:10px;align-items:center;`;
-
-    const thumb = document.createElement('img');
-    thumb.src = g.img;
-    thumb.style.cssText = `width:64px;height:86px;border-radius:10px;object-fit:cover;object-position:center 15%;flex-shrink:0;border:2px solid ${cleared ? g.color : '#334155'};filter:${cleared ? 'none' : 'grayscale(1) brightness(0.35)'};`;
-
-    const body = document.createElement('div');
-    body.style.cssText = 'flex:1;min-width:0;';
-    const colHtml = g.collectibles.map((cname, ci) => {
-      const got = found.includes(ci);
-      return `<div style="font-size:10.5px;color:${got ? '#fde047' : '#64748b'};">${got ? '✅' : '⬜'} ${got ? cname : 'Hidden Relic (Explore Mine)'}</div>`;
-    }).join('');
-
-    body.innerHTML = `
-      <div style="font-size:13px;font-weight:900;color:${cleared ? g.color : '#94a3b8'};">#${idx + 1} ${MINES[idx].name} · ${cleared ? g.name : 'Sealed Sanctum'}</div>
-      <div style="font-size:11px;color:${cleared ? '#00ff9d' : '#64748b'};margin-top:2px;">${cleared ? `✨ Active: ${g.blessing}` : `🔒 Defeat Mine Boss → ${g.blessing}`}</div>
-      <div style="margin-top:4px;display:flex;flex-direction:column;gap:1px;">${colHtml}</div>
-    `;
-
-    card.append(thumb, body);
-    if (cleared) {
-      const btn = document.createElement('button');
-      btn.className = 'act-btn';
-      btn.style.cssText = 'padding:8px 10px;font-size:12px;background:#38bdf8;color:#031520;flex-shrink:0;';
-      btn.textContent = '🎬';
-      btn.addEventListener('click', () => playGuardianCutscene(idx));
-      card.appendChild(btn);
+    const aliveIds = new Set(enemies.map((e) => e.id));
+    this.enemyMeshes.forEach((mesh, id) => { if (!aliveIds.has(id)) { this.scene.remove(mesh); this.enemyMeshes.delete(id); } });
+    for (const e of enemies) {
+      let mesh = this.enemyMeshes.get(e.id); if (!mesh) { mesh = this._buildEnemy(e.kind); this.scene.add(mesh); this.enemyMeshes.set(e.id, mesh); }
+      mesh.position.set(e.x, (e.el || 0) * 0.72 + Math.abs(Math.sin(t * 7 + e.id)) * 0.06, e.y); mesh.rotation.y = e.angle || 0; mesh.scale.setScalar(e.hitFlash > 0 ? 1.15 : 1.0);
     }
-    container.appendChild(card);
-  });
+    if (boss) {
+      if (!this.bossGroup) {
+        this.bossGroup = new THREE.Group();
+        const core = new THREE.Mesh(makeOrganicBoulderGeo(0.82, 2, 9.1), new THREE.MeshPhysicalMaterial({ color: mine.vein, emissive: mine.vein, emissiveIntensity: 0.9, roughness: 0.18, clearcoat: 0.9 }));
+        core.position.y = 1.0; this.bossGroup.add(core);
+        for (let i = 0; i < 4; i++) {
+          const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), this.goldMat);
+          const a = (i * Math.PI) / 2; sh.position.set(Math.cos(a) * 1.15, 1.0, Math.sin(a) * 1.15); this.bossGroup.add(sh);
+        }
+        this.scene.add(this.bossGroup);
+        this.bossRing = new THREE.Mesh(new THREE.RingGeometry(boss.blastRadius - 0.16, boss.blastRadius, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff2a3c, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+        this.scene.add(this.bossRing);
+      }
+      this.bossGroup.position.set(boss.x, Math.sin(t * 3) * 0.16, boss.y); this.bossGroup.rotation.y = t * 1.1; this.bossGroup.scale.setScalar(boss.hitFlash > 0 ? 1.14 : 1.0);
+      this.bossRing.visible = boss.charging; this.bossRing.position.set(boss.x, 0.06, boss.y);
+    } else if (this.bossGroup) this.clearBoss();
+
+    for (let i = this.particles.length - 1; i >= 0; i--) { const p = this.particles[i]; p.m.position.x += p.vx; p.m.position.y += p.vy; p.m.position.z += p.vz; p.vy -= 0.008; if (--p.life <= 0) { this.scene.remove(p.m); this.particles.splice(i, 1); } }
+    const sx = shakeAmt ? (Math.random() - 0.5) * shakeAmt * 0.04 : 0, sz = shakeAmt ? (Math.random() - 0.5) * shakeAmt * 0.04 : 0;
+    this.camera.position.set(visX + sx, wy + 7.4, visY + 6.3 + sz); this.camera.lookAt(visX, wy + 0.45, visY - 0.2); this.renderer.render(this.scene, this.camera);
+
+    const ctx = this.fxCtx, w = this.fxCanvas.width, h = this.fxCanvas.height; ctx.clearRect(0, 0, w, h);
+    const project = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(this.camera); return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h }; };
+    if (digging && digPct > 0) { const p = project(digging.x, wy + 1.1, digging.y); ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(p.x - 26, p.y - 6, 52, 8); ctx.fillStyle = '#00ff9d'; ctx.fillRect(p.x - 25, p.y - 5, 50 * digPct, 6); }
+    ctx.font = '800 13px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.wy += 0.014; const p = project(f.wx, f.wy, f.wz); ctx.globalAlpha = Math.min(1, f.life / 20); ctx.fillStyle = '#000'; ctx.fillText(f.text, p.x + 1, p.y + 1); ctx.fillStyle = f.color; ctx.fillText(f.text, p.x, p.y); if (--f.life <= 0) floats.splice(i, 1); }
+    ctx.globalAlpha = 1;
+  }
 }
