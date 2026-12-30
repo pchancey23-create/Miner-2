@@ -7,7 +7,7 @@ import {
   getColonySummary, recordVaultOpened, canEnterDiamondMine, diamondMineCooldownRemaining, startDiamondMineRun,
   getMineCollectibles, collectMineRelic
 } from './economy.js?v=20';
-import { Mine3DRenderer } from './render3d.js?v=10';
+import { Mine3DRenderer } from './render3d.js?v=11';
 import { renderIslandView, disposeIsland } from './island3d.js?v=10';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
