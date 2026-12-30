@@ -1,4 +1,4 @@
-import { state, addGold, saveState, getCasinoLuck, recordCasinoSpin } from './economy.js?v=20';
+import { state, addGold, saveState, getCasinoLuck, recordCasinoSpin } from './economy.js?v=21';
 import { sfx } from './sfx.js?v=1';
 
 let casinoRaf = null;
