@@ -29,9 +29,9 @@
     .sub { font-size: 11px; color: #94a3b8; margin-top: 2px; line-height: 1.35; }
     .act-btn { background: linear-gradient(180deg, #fde047, #f59e0b); color: #1c1003; border: none; border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,0.3); }
     .act-btn:disabled { opacity: 0.4; cursor: default; }
-    #tabs { display: grid; grid-template-columns: repeat(8, 1fr); background: #0d1426; border-top: 1px solid #24324d; padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); }
-    .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: transparent; border: none; border-radius: 8px; padding: 5px 1px; color: #94a3b8; font-size: 9px; font-weight: 800; }
-    .tab span { font-size: 15px; line-height: 1; }
+    #tabs { display: grid; grid-template-columns: repeat(9, 1fr); background: #0d1426; border-top: 1px solid #24324d; padding: 4px 1px calc(4px + env(safe-area-inset-bottom)); }
+    .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: transparent; border: none; border-radius: 8px; padding: 5px 0; color: #94a3b8; font-size: 8.5px; font-weight: 800; }
+    .tab span { font-size: 14px; line-height: 1; }
     .tab.active { background: #1e293b; color: #fde047; }
   </style>
   <script type="importmap">
@@ -58,6 +58,7 @@
     <nav id="tabs">
       <button class="tab active" data-tab="island"><span>🏝️</span>Island</button>
       <button class="tab" data-tab="mine"><span>⛏️</span>Mine</button>
+      <button class="tab" data-tab="crown"><span>👑</span>Crown</button>
       <button class="tab" data-tab="codex"><span>📖</span>Codex</button>
       <button class="tab" data-tab="bag"><span>💎</span>Bag</button>
       <button class="tab" data-tab="lab"><span>🔬</span>Lab</button>
@@ -83,7 +84,7 @@
     }
   </script>
   <script type="module">
-    import('./game.js?v=31').catch(function(err) {
+    import('./game.js?v=32').catch(function(err) {
       window.showBootErr(String(err && (err.stack || err.message) || err));
     });
   </script>
