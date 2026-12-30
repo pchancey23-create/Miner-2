@@ -1,19 +1,19 @@
 import {
-  GEMS, MINES, DIAMOND_RIFT_MINE, MINERS, RESEARCH_TECHS, SHOP_ITEMS, BOUNTIES, state, nextUnlockIndex, getStats,
-  getEquipLevels, activeMiner, isMinerUnlocked, selectMiner, rollGemDrop, rollDiamondRiftDrop, clearCurrentMine, markPuzzleSolved,
+  GEMS, MINES, DIAMOND_RIFT_MINE, TREASURE_DIAMOND_MINE, MINERS, RESEARCH_TECHS, SHOP_ITEMS, BOUNTIES, state, nextUnlockIndex, getStats,
+  getEquipLevels, activeMiner, isMinerUnlocked, selectMiner, rollGemDrop, rollDiamondRiftDrop, rollTreasureDiamondDrop, clearCurrentMine, markPuzzleSolved,
   sellGem, sellAllGems, buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty,
   canClaimDaily, claimDaily, claimBounty, canPrestige, doPrestige, saveState,
   currentFloor, advanceFloor, needsUpkeep, completeUpkeep, diamondCost, hasResearch, buyResearch,
   getColonySummary, recordVaultOpened, canEnterDiamondMine, diamondMineCooldownRemaining, startDiamondMineRun,
-  getMineCollectibles, collectMineRelic
-} from './economy.js?v=20';
-import { Mine3DRenderer } from './render3d.js?v=11';
-import { renderIslandView, disposeIsland } from './island3d.js?v=10';
+  getMineCollectibles, collectMineRelic, hasShovelPiece, collectShovelPiece, getActiveMapForFloor, consumeTreasureMap
+} from './economy.js?v=21';
+import { Mine3DRenderer } from './render3d.js?v=12';
+import { renderIslandView, disposeIsland } from './island3d.js?v=12';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
-import { renderCasino, disposeCasino } from './casino.js?v=10';
+import { renderCasino, disposeCasino } from './casino.js?v=11';
 import { sfx, muted, toggleMute } from './sfx.js?v=1';
-import { GUARDIANS, renderCodexTab, playGuardianCutscene, disposeStoryStages } from './story.js?v=10';
+import { GUARDIANS, renderCodexTab, renderCrownTab, playGuardianCutscene, disposeStoryStages } from './story.js?v=12';
 
 const canvas = document.getElementById('game');
 const fxCanvas = document.getElementById('fx');
@@ -33,10 +33,10 @@ const GRID = 21, CENTER = 10;
 const view3d = new Mine3DRenderer(canvas, fxCanvas, GRID);
 window.addEventListener('resize', () => view3d.resize());
 
-let map = [], elev = [], floorRelics = new Map(), player = { x: CENTER, y: CENTER };
+let map = [], elev = [], floorRelics = new Map(), activeFloorMap = null, player = { x: CENTER, y: CENTER };
 let visElev = 0, shakeAmt = 0, playerAngle = 0;
 let hp = getStats().maxHp, keysHeld = 0, floorTheme = '';
-let inDiamondRift = false, riftDiaTotal = 0;
+let inDiamondRift = false, inTreasureVault = false, riftDiaTotal = 0;
 let stepPhase = 0, stunUntil = 0;
 let digging = null, boss = null, puzzleOpen = false;
 const enemies = [], floats = [];
@@ -88,19 +88,18 @@ function sonarArrow() {
   let best = null, bestD = 999;
   for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
     const t = map[y][x];
-    if (t === 10 || t === 9 || (t >= 1 && t <= 3)) { const d = Math.hypot(x - player.x, y - player.y); if (d < bestD) { bestD = d; best = { x, y, t }; } }
+    if (t === 12 || t === 11 || t === 10 || t === 9 || (t >= 1 && t <= 3)) { const d = Math.hypot(x - player.x, y - player.y); if (d < bestD) { bestD = d; best = { x, y, t }; } }
   }
   if (!best) return '';
   const dx = best.x - player.x, dy = best.y - player.y;
-  const ic = best.t === 10 ? '🏺' : best.t === 9 ? '🔑' : '🪨';
+  const ic = best.t === 12 ? '❌' : best.t === 11 ? '⛏️' : best.t === 10 ? '🏺' : best.t === 9 ? '🔑' : '🪨';
   return ` · 📡${ic}${Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '➡️' : '⬅️') : (dy > 0 ? '⬇️' : '⬆️')}`;
 }
 
-// Smooth, Snag-Free Elevation & Tile Walkability!
 function isTileWalkable(gx, gy, fromEl, onRampOrLadder) {
   if (gx < 1 || gx >= GRID - 1 || gy < 1 || gy >= GRID - 1) return false;
   const t = map[gy][gx];
-  if (t !== 0 && t !== 6 && t !== 7 && t !== 9 && t !== 10) return false;
+  if (t !== 0 && t !== 6 && t !== 7 && t !== 9 && t !== 10 && t !== 11 && t !== 12) return false;
   const targetEl = elev[gy][gx] || 0;
   if (targetEl !== fromEl && t !== 6 && t !== 7 && !onRampOrLadder) return false;
   return true;
@@ -119,13 +118,12 @@ function canEnemyStandAt(wx, wy, fromEl, radius = 0.24) {
   for (const [px, py] of [[wx - radius, wy - radius], [wx + radius, wy - radius], [wx - radius, wy + radius], [wx + radius, wy + radius]]) {
     const gx = Math.round(px), gy = Math.round(py);
     if (gx < 1 || gx >= GRID - 1 || gy < 1 || gy >= GRID - 1) return false;
-    const t = map[gy][gx]; if (t !== 0 && t !== 6 && t !== 7 && t !== 9 && t !== 10) return false;
+    const t = map[gy][gx]; if (t !== 0 && t !== 6 && t !== 7 && t !== 9 && t !== 10 && t !== 11 && t !== 12) return false;
     if ((elev[gy][gx] || 0) !== fromEl && t !== 6 && t !== 7) return false;
   }
   return true;
 }
 
-// BFS Flood-Fill Reachability Audit — MATHEMATICALLY GUARANTEES 100% OF FLOORS ARE CLEARABLE!
 function bfsReachable(passVaults) {
   const seen = new Set([`${CENTER},${CENTER}`]);
   const q = [[CENTER, CENTER]];
@@ -142,7 +140,6 @@ function bfsReachable(passVaults) {
       if (nt === 8 && !passVaults) continue;
       if (nEl !== curEl && curT !== 6 && curT !== 7 && nt !== 6 && nt !== 7) continue;
       seen.add(key);
-      // Player can mine/interact with rocks(1..3) and shrine(4), and walk through them once mined
       q.push([nx, ny]);
     }
   }
@@ -150,7 +147,6 @@ function bfsReachable(passVaults) {
 }
 
 function ensureFloorSolvable(curMineIdx) {
-  // 1. Count Vault Doors & guarantee enough Mine Keys strictly BEFORE any Vault Door!
   let vaultCount = 0;
   for (let y = 1; y < GRID - 1; y++) for (let x = 1; x < GRID - 1; x++) if (map[y][x] === 8) vaultCount++;
 
@@ -163,53 +159,70 @@ function ensureFloorSolvable(curMineIdx) {
     const [kx, ky] = openPre.pop();
     map[ky][kx] = 9; preKeys++;
   }
-  // If somehow still short on keys, open extra vault doors directly
   if (preKeys < vaultCount) {
     for (let y = 1; y < GRID - 1; y++) for (let x = 1; x < GRID - 1; x++) if (map[y][x] === 8 && preKeys < vaultCount) { map[y][x] = 0; vaultCount--; }
   }
 
-  // 2. Full BFS with Vaults Unlockable — prune ANY unreachable rocks/shrines/relics so floor is NEVER soft-locked!
   const allReach = bfsReachable(true);
   for (let y = 1; y < GRID - 1; y++) {
     for (let x = 1; x < GRID - 1; x++) {
       if (!allReach.has(`${x},${y}`)) {
-        if ((map[y][x] >= 1 && map[y][x] <= 4) || map[y][x] === 9 || map[y][x] === 10) map[y][x] = 0;
+        if ((map[y][x] >= 1 && map[y][x] <= 4) || map[y][x] >= 9) map[y][x] = 0;
       }
     }
   }
 
-  // 3. Guarantee at least 12 minable rocks on reachable tiles
-  if (countRocks() < 12) {
+  const minRocks = inTreasureVault ? 22 : 12;
+  if (countRocks() < minRocks) {
     const spots = [...allReach].map((k) => k.split(',').map(Number)).filter(([x, y]) => map[y][x] === 0 && Math.hypot(x - CENTER, y - CENTER) >= 3);
     spots.sort(() => Math.random() - 0.5);
-    while (countRocks() < 12 && spots.length) {
+    while (countRocks() < minRocks && spots.length) {
       const [rx, ry] = spots.pop();
-      map[ry][rx] = Math.random() < 0.2 ? 3 : Math.random() < 0.55 ? 2 : 1;
+      map[ry][rx] = inTreasureVault ? (Math.random() < 0.45 ? 3 : 2) : (Math.random() < 0.2 ? 3 : Math.random() < 0.55 ? 2 : 1);
     }
   }
 
-  // 4. Spawn 1–2 Collectible Relics on reachable floor tiles (outside Diamond Rift)!
   floorRelics.clear();
-  if (!inDiamondRift) {
+  activeFloorMap = null;
+  if (!inDiamondRift && !inTreasureVault) {
+    const openReach = [...allReach].map((k) => k.split(',').map(Number)).filter(([x, y]) => map[y][x] === 0 && Math.hypot(x - CENTER, y - CENTER) >= 4.2);
+    openReach.sort(() => Math.random() - 0.5);
+
     const found = getMineCollectibles(curMineIdx);
     const missing = [0, 1, 2].filter((i) => !found.includes(i));
     const pool = missing.length ? missing : [Math.floor(Math.random() * 3)];
-    const relicSpots = [...allReach].map((k) => k.split(',').map(Number)).filter(([x, y]) => map[y][x] === 0 && Math.hypot(x - CENTER, y - CENTER) >= 4.5);
-    relicSpots.sort(() => Math.random() - 0.5);
-    const toSpawn = Math.min(missing.length >= 2 ? 2 : 1, pool.length, relicSpots.length);
+    const toSpawn = Math.min(missing.length >= 2 ? 2 : 1, pool.length, openReach.length);
     for (let i = 0; i < toSpawn; i++) {
-      const [rx, ry] = relicSpots.pop();
+      const [rx, ry] = openReach.pop();
       map[ry][rx] = 10;
       floorRelics.set(`${rx},${ry}`, pool[i]);
+    }
+
+    if (!hasShovelPiece(curMineIdx) && openReach.length) {
+      const [sx, sy] = openReach.pop();
+      map[sy][sx] = 11;
+    }
+
+    const fl = currentFloor(curMineIdx);
+    const mp = getActiveMapForFloor(curMineIdx, fl);
+    if (mp) {
+      activeFloorMap = mp;
+      if (allReach.has(`${mp.x},${mp.y}`) && map[mp.y][mp.x] === 0) {
+        map[mp.y][mp.x] = 12;
+      } else if (openReach.length) {
+        openReach.sort((a, b) => Math.hypot(a[0] - mp.x, a[1] - mp.y) - Math.hypot(b[0] - mp.x, b[1] - mp.y));
+        const [tx, ty] = openReach.shift();
+        mp.x = tx; mp.y = ty; map[ty][tx] = 12; saveState();
+      }
     }
   }
 }
 
-function generateFloor(diamondRift = false) {
-  inDiamondRift = diamondRift; riftDiaTotal = 0;
+function generateFloor(diamondRift = false, treasureVault = false) {
+  inDiamondRift = diamondRift; inTreasureVault = treasureVault; riftDiaTotal = 0;
   map = Array.from({ length: GRID }, () => Array(GRID).fill(5));
   elev = Array.from({ length: GRID }, () => Array(GRID).fill(0));
-  const stats = getStats(inDiamondRift);
+  const stats = getStats(inDiamondRift || inTreasureVault);
   keysHeld = (hasResearch('skeleton') ? 1 : 0) + (stats.extraKeys || 0);
 
   const carve = (x, y, val = 0, el = null) => { if (x >= 1 && x < GRID - 1 && y >= 1 && y < GRID - 1) { map[y][x] = val; if (el !== null) elev[y][x] = el; } };
@@ -217,17 +230,22 @@ function generateFloor(diamondRift = false) {
   const carveTunnel = (x1, y1, x2, y2, el = 0) => { let cx = x1, cy = y1; while (cx !== x2) { carve(cx, cy, 0, el); cx += Math.sign(x2 - cx); } while (cy !== y2) { carve(cx, cy, 0, el); cy += Math.sign(y2 - cy); } carve(x2, y2, 0, el); };
 
   const cur = state.currentMine, fl = currentFloor(cur);
-  const layoutId = inDiamondRift ? 2 : (cur * 5 + fl * 3 + Math.floor(Math.random() * 6)) % 6;
+  const layoutId = (inDiamondRift || inTreasureVault) ? 2 : (cur * 5 + fl * 3 + Math.floor(Math.random() * 6)) % 6;
   const themes = ['Crossroads Terraces', 'Serpent Caverns', 'Twin-Ring Spiral', 'Fractured Canyon', 'Honeycomb Chambers', 'Deep Labyrinth'];
-  floorTheme = inDiamondRift ? '💎 Diamond Rift Cavern' : themes[layoutId];
+  floorTheme = inTreasureVault ? '🗺️ Secret Diamond Vault!' : inDiamondRift ? '💎 Diamond Rift Cavern' : themes[layoutId];
 
   carveRoom(CENTER, CENTER, 2, 2, 0);
   let keyCandidates = [], clusterSpots = [], shrineSpot = [17, 17];
 
-  if (inDiamondRift) {
+  if (inDiamondRift || inTreasureVault) {
     carveTunnel(CENTER, CENTER, 4, 10); carveTunnel(CENTER, CENTER, 16, 10); carveTunnel(CENTER, CENTER, 10, 4); carveTunnel(CENTER, CENTER, 10, 16);
     carveRoom(4, 10, 2, 2, 0); carveRoom(16, 10, 2, 2, 0); carveRoom(10, 4, 2, 2, 0); carveRoom(10, 16, 2, 2, 0);
-    clusterSpots = [[4,10,4,false],[16,10,4,false],[10,4,4,true],[10,16,4,true]];
+    if (inTreasureVault) {
+      carveRoom(4, 4, 2, 2, 0); carveRoom(16, 16, 2, 2, 0); carveTunnel(4, 10, 4, 4); carveTunnel(16, 10, 16, 16);
+      clusterSpots = [[4,10,6,true],[16,10,6,true],[10,4,6,true],[10,16,6,true],[4,4,5,true],[16,16,5,true]];
+    } else {
+      clusterSpots = [[4,10,4,false],[16,10,4,false],[10,4,4,true],[10,16,4,true]];
+    }
   } else if (layoutId === 0) {
     carveTunnel(CENTER, CENTER, 10, 3); carveTunnel(CENTER, CENTER, 3, 10); carveTunnel(CENTER, CENTER, 17, 10); carveTunnel(CENTER, CENTER, 10, 17);
     carveTunnel(4, 10, 4, 7); carveRoom(4, 4, 2, 2, 1); map[6][4] = 6; elev[6][4] = 0;
@@ -279,7 +297,7 @@ function generateFloor(diamondRift = false) {
     clusterSpots.push([CENTER, 3, 5, false], [CENTER, 17, 6, true]); shrineSpot = [CENTER, 17];
   }
 
-  if (!inDiamondRift) {
+  if (!inDiamondRift && !inTreasureVault) {
     keyCandidates = keyCandidates.filter(([x, y]) => map[y]?.[x] === 0 && Math.hypot(x - CENTER, y - CENTER) >= 3);
     keyCandidates.sort(() => Math.random() - 0.5);
     for (let i = 0; i < Math.min(2, keyCandidates.length); i++) map[keyCandidates[i][1]][keyCandidates[i][0]] = 9;
@@ -297,14 +315,13 @@ function generateFloor(diamondRift = false) {
     }
   });
 
-  if (!inDiamondRift && cur < MINES.length - 1 && !state.solvedPuzzles.includes(cur)) carve(shrineSpot[0], shrineSpot[1], 4, elev[shrineSpot[1]][shrineSpot[0]]);
+  if (!inDiamondRift && !inTreasureVault && cur < MINES.length - 1 && !state.solvedPuzzles.includes(cur)) carve(shrineSpot[0], shrineSpot[1], 4, elev[shrineSpot[1]][shrineSpot[0]]);
 
-  // Run BFS Reachability Audit — 100% Solvable Floors + Collectible Placement!
   ensureFloorSolvable(cur);
 
-  player = { x: CENTER, y: CENTER }; visElev = 0; hp = getStats(inDiamondRift).maxHp;
+  player = { x: CENTER, y: CENTER }; visElev = 0; hp = getStats(inDiamondRift || inTreasureVault).maxHp;
   digging = null; boss = null; stunUntil = 0; puzzleOpen = false; enemies.length = 0;
-  view3d.clearBoss(); view3d.syncMap(map, elev, inDiamondRift ? DIAMOND_RIFT_MINE : MINES[state.currentMine]);
+  view3d.clearBoss(); view3d.syncMap(map, elev, inTreasureVault ? TREASURE_DIAMOND_MINE : inDiamondRift ? DIAMOND_RIFT_MINE : MINES[state.currentMine]);
 }
 
 function launchUpkeep(targetMineIdx) {
@@ -316,13 +333,17 @@ function launchUpkeep(targetMineIdx) {
 }
 
 function handleFloorCleared(now) {
+  if (inTreasureVault) {
+    sfx.jackpot(); inTreasureVault = false; generateFloor(false, false); switchTab('crown');
+    alert(`🗺️ Secret Diamond Vault Cleared! You mined a massive haul of ${riftDiaTotal} 💎 Diamonds!`); return;
+  }
   if (inDiamondRift) {
-    sfx.jackpot(); inDiamondRift = false; generateFloor(false); switchTab('mines');
+    sfx.jackpot(); inDiamondRift = false; generateFloor(false, false); switchTab('mines');
     alert(`💎 Diamond Rift Complete! You extracted ${riftDiaTotal} Diamonds! Next Rift opens in 13 hours.`); return;
   }
   const cur = state.currentMine, fl = currentFloor(cur), maxF = MINES[cur].floors;
   if (fl < maxF) {
-    const res = advanceFloor(cur); sfx.shrine(); shakeAmt = 8; generateFloor(false);
+    const res = advanceFloor(cur); sfx.shrine(); shakeAmt = 8; generateFloor(false, false);
     addFloat(CENTER, CENTER, `FLOOR ${res.floor}/${res.maxFloors}: ${floorTheme}! +${res.bonusGold}g`, '#38bdf8', 90, 1.5);
   } else spawnBoss(now);
 }
@@ -367,34 +388,36 @@ function dropShieldRocks(count) {
 }
 
 function damagePlayer(amount, label) {
-  const stats = getStats(inDiamondRift), finalDmg = Math.max(1, Math.round(amount * (1 - stats.armorPct)));
+  const stats = getStats(inDiamondRift || inTreasureVault), finalDmg = Math.max(1, Math.round(amount * (1 - stats.armorPct)));
   hp = Math.max(0, hp - finalDmg); sfx.hurt(); shakeAmt = 7;
   addFloat(player.x, player.y, label.replace(`-${amount}`, `-${finalDmg}`), '#ef4444', 60);
-  if (hp <= 0) { const lost = applyKnockoutPenalty(); generateFloor(false); addFloat(player.x, player.y, lost ? 'KNOCKED OUT! Lost 15% bag gems' : 'VIP REVIVE! 0% gems lost!', lost ? '#ef4444' : '#00ff88', 90); }
+  if (hp <= 0) { const lost = applyKnockoutPenalty(); generateFloor(false, false); addFloat(player.x, player.y, lost ? 'KNOCKED OUT! Lost 15% bag gems' : 'VIP REVIVE! 0% gems lost!', lost ? '#ef4444' : '#00ff88', 90); }
 }
 
-generateFloor(false);
+generateFloor(false, false);
 
 function updateHud() {
-  const maxHp = getStats(inDiamondRift).maxHp, cur = state.currentMine, fl = currentFloor(cur), maxF = MINES[cur].floors;
-  hudMine.textContent = activeTab === 'island' ? '🌸 3D Islands' : inDiamondRift ? '💎 Diamond Rift' : `${MINES[cur].name} · F${fl}/${maxF}`;
+  const maxHp = getStats(inDiamondRift || inTreasureVault).maxHp, cur = state.currentMine, fl = currentFloor(cur), maxF = MINES[cur].floors;
+  hudMine.textContent = activeTab === 'island' ? '🌸 3D Worlds' : inTreasureVault ? '🗺️ Diamond Vault' : inDiamondRift ? '💎 Diamond Rift' : `${MINES[cur].name} · F${fl}/${maxF}`;
   hudHp.textContent = `HP ${Math.ceil(hp)}/${maxHp}`;
   hudGold.textContent = `${state.gold.toLocaleString()}g`;
   if (hudDia) hudDia.textContent = `💎${state.diamonds.toLocaleString()}`;
 
   let status;
-  if (activeTab === 'island') status = 'Tap Aria\'s Crystal Guild Hall 👑 to talk, or switch to Celestial Isle (💎)!';
+  if (activeTab === 'island') status = 'Sakura · Celestial · Sovereign (20 Max) · Outer Space (Spaceport Lv5)!';
   else if (boss) status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Purify ${GUARDIANS[cur].name}!)`;
+  else if (inTreasureVault) status = `🗺️ SECRET DIAMOND VAULT · Generous Ore: ${countRocks()} · Haul: +${riftDiaTotal}💎` + sonarArrow();
   else if (inDiamondRift) status = `💎 Diamond Rift · Rocks Left: ${countRocks()} · Extracted: +${riftDiaTotal}💎` + sonarArrow();
   else {
     const colFound = getMineCollectibles(cur).length;
-    const shrineHint = cur < MINES.length - 1 ? (state.solvedPuzzles.includes(cur) ? 'Shrine ✓' : '🔮 Shrine') : 'Finale';
-    status = `${floorTheme} · Ore: ${countRocks()} · 🔑${keysHeld} · 🏺${colFound}/3 · ${shrineHint}` + sonarArrow();
+    const xTag = activeFloorMap ? ' · ❌ MAP X HERE!' : '';
+    const shvTag = !hasShovelPiece(cur) ? ' · ⛏️Piece' : '';
+    status = `${floorTheme} · Ore:${countRocks()} · 🔑${keysHeld} · 🏺${colFound}/3${shvTag}${xTag}` + sonarArrow();
   }
   boostBar.textContent = activeBoostText(status);
 }
 
-document.getElementById('new-floor').addEventListener('click', () => { if (!inDiamondRift) generateFloor(false); });
+document.getElementById('new-floor').addEventListener('click', () => { if (!inDiamondRift && !inTreasureVault) generateFloor(false, false); });
 
 function switchTab(tabId) {
   puzzleOpen = false; resetJoy(); disposeIsland(); disposeCasino(); disposeStoryStages(); activeTab = tabId;
@@ -426,12 +449,18 @@ function renderPanel() {
 
   if (activeTab === 'island') {
     renderIslandView(panel, updateHud, () => switchTab('codex'));
+  } else if (activeTab === 'crown') {
+    renderCrownTab(panel, updateHud, (mineIdx, fl) => {
+      if (!state.unlockedMines.includes(mineIdx)) { alert(`Unlock ${MINES[mineIdx].name} first!`); return; }
+      state.currentMine = mineIdx; state.mineFloors[mineIdx] = fl; saveState();
+      generateFloor(false, false); switchTab('mine');
+    });
   } else if (activeTab === 'codex') {
     renderCodexTab(panel);
   } else if (activeTab === 'bag') {
     const vipTag = state.perks.vip ? ' (2× VIP!)' : '';
     const totalGold = Object.keys(GEMS).reduce((s, q) => s + Math.floor(state.gems[q] / GEMS[q].rate), 0);
-    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold (includes Colony, Lab, Mythic & Guardian bonuses!)', 'Sell', totalGold === 0, () => { if (sellAllGems() > 0) sfx.coin(); renderPanel(); });
+    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold (includes Colony, Sovereign, Space, Mythic & Crown bonuses!)', 'Sell', totalGold === 0, () => { if (sellAllGems() > 0) sfx.coin(); renderPanel(); });
     Object.entries(GEMS).forEach(([q, info]) => {
       const count = state.gems[q], units = Math.floor(count / info.rate);
       addCard(`${info.name} Gems: ${count.toLocaleString()}`, `${info.rate.toLocaleString()} = 1 Base Gold`, 'Sell', units === 0, () => { if (sellGem(q) > 0) sfx.coin(); renderPanel(); });
@@ -464,23 +493,23 @@ function renderPanel() {
     addSectionLabel('💎 Special 13-Hour Diamond Rift');
     addCard('💎 Diamond Rift Cavern', riftReady ? 'Mine rare raw 💎 Diamonds directly! Accessible once every 13 hours.' : `⏳ Rift recharging — ready in ${fmtCooldown(remMs)}`,
       riftReady ? 'Enter 💎 Rift' : `⏳ ${fmtCooldown(remMs)}`, !riftReady, () => {
-        if (startDiamondMineRun()) { sfx.jackpot(); generateFloor(true); switchTab('mine'); addFloat(CENTER, CENTER, '💎 WELCOME TO THE DIAMOND RIFT!', '#38bdf8', 85, 1.5); }
+        if (startDiamondMineRun()) { sfx.jackpot(); generateFloor(true, false); switchTab('mine'); addFloat(CENTER, CENTER, '💎 WELCOME TO THE DIAMOND RIFT!', '#38bdf8', 85, 1.5); }
       });
 
-    if (canPrestige()) addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +20% Gem, Gold & Colony boost', 'Prestige!', false, () => { if (confirm('Prestige resets mines for a permanent +20% boost (Islands, Codex, Collectibles, Lab & Diamonds stay!). Continue?')) { doPrestige(); sfx.jackpot(); generateFloor(false); renderPanel(); } });
-    addSectionLabel('⛏️ 13 Crystal Sanctums (Purify Guardians & Find 3/3 Relics!)');
+    if (canPrestige()) addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +20% Gem, Gold & Colony boost', 'Prestige!', false, () => { if (confirm('Prestige resets mines for a permanent +20% boost (Islands, Crown, Shovel, Maps, Codex, Lab & Diamonds stay!). Continue?')) { doPrestige(); sfx.jackpot(); generateFloor(false, false); renderPanel(); } });
+    addSectionLabel('⛏️ 13 Crystal Sanctums (Purify Guardians, Find 3/3 Relics & 1 Shovel Piece!)');
     const nextIdx = nextUnlockIndex();
     MINES.forEach((m, idx) => {
       const unlocked = state.unlockedMines.includes(idx), upkeepReq = needsUpkeep(idx), bossOk = state.clearedMines.includes(idx), puzOk = state.solvedPuzzles.includes(idx);
-      const isCurrent = !inDiamondRift && state.currentMine === idx && !upkeepReq, isNext = idx === nextIdx, puzName = PUZZLE_NAMES[idx % PUZZLE_NAMES.length], fl = currentFloor(idx);
-      const relCnt = getMineCollectibles(idx).length;
-      const sub = upkeepReq ? `🛠️ Upkeep Required: ${UPKEEP_TITLES[idx % UPKEEP_TITLES.length]}` : unlocked ? `Floor ${fl}/${m.floors} · Boss: ${bossOk ? '✓' : '✗'} · 🏺 ${relCnt}/3 Relics · Shrine (${puzName}): ${puzOk ? '✓' : 'Find 🔮'}` : isNext ? `${m.floors} Floors · Beat previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : `${m.floors} Floors · Unlock previous mine first`;
+      const isCurrent = !inDiamondRift && !inTreasureVault && state.currentMine === idx && !upkeepReq, isNext = idx === nextIdx, puzName = PUZZLE_NAMES[idx % PUZZLE_NAMES.length], fl = currentFloor(idx);
+      const relCnt = getMineCollectibles(idx).length, shvOk = hasShovelPiece(idx);
+      const sub = upkeepReq ? `🛠️ Upkeep Required: ${UPKEEP_TITLES[idx % UPKEEP_TITLES.length]}` : unlocked ? `Floor ${fl}/${m.floors} · Boss:${bossOk ? '✓' : '✗'} · 🏺${relCnt}/3 · ⛏️Shovel:${shvOk ? '✓' : 'Find'} · 🔮${puzOk ? '✓' : puzName}` : isNext ? `${m.floors} Floors · Beat previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : `${m.floors} Floors · Unlock previous mine first`;
       const label = upkeepReq ? '🛠️ Upkeep' : isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy ${m.cost.toLocaleString()}g` : 'Locked';
       const dCost = diamondCost(m.cost);
       const onSelect = (useDia) => {
         const res = buyOrSelectMine(idx, useDia);
         if (res === 'needs_upkeep' || res === 'bought_needs_upkeep') { sfx.coin(); launchUpkeep(idx); return; }
-        if (res === 'selected') { sfx.coin(); generateFloor(false); switchTab('mine'); return; }
+        if (res === 'selected') { sfx.coin(); generateFloor(false, false); switchTab('mine'); return; }
         renderPanel();
       };
       addCard(`${idx + 1}. ${m.name}`, sub, label, isCurrent || (!unlocked && (!isNext || state.gold < m.cost)), () => onSelect(false), (!unlocked && isNext) ? { cost: dCost, disabled: state.diamonds < dCost, onClick: () => onSelect(true) } : null);
@@ -505,7 +534,8 @@ function loop(now) {
   updateHud();
   if (activeTab !== 'mine') { requestAnimationFrame(loop); return; }
 
-  const stats = getStats(inDiamondRift), mine = inDiamondRift ? DIAMOND_RIFT_MINE : MINES[state.currentMine];
+  const stats = getStats(inDiamondRift || inTreasureVault);
+  const mine = inTreasureVault ? TREASURE_DIAMOND_MINE : inDiamondRift ? DIAMOND_RIFT_MINE : MINES[state.currentMine];
   const stunned = now < stunUntil, livePlay = !puzzleOpen;
   let digPct = 0;
 
@@ -556,7 +586,6 @@ function loop(now) {
       map[gy][gx] = 0; view3d.removeTile(gx, gy); keysHeld++; sfx.jackpot();
       view3d.spawnParticles(gx, gy, '#fde047', 16, elev[gy][gx]); addFloat(gx, gy, `🔑 FOUND MINE KEY! (${keysHeld})`, '#fde047', 65);
     } else if (map[gy]?.[gx] === 10) {
-      // Pick up glowing Mine Collectible Relic!
       map[gy][gx] = 0; view3d.removeTile(gx, gy);
       const relicIdx = floorRelics.get(`${gx},${gy}`) ?? 0;
       const res = collectMineRelic(state.currentMine, relicIdx);
@@ -564,6 +593,21 @@ function loop(now) {
       sfx.jackpot(); shakeAmt = 8; view3d.spawnParticles(gx, gy, '#00e5ff', 24, elev[gy][gx]);
       if (res.setCompleted) addFloat(gx, gy, `🏆 3/3 SET COMPLETE! ${relicName} +${(res.goldBonus + res.setGold).toLocaleString()}g +${res.diaBonus + res.setDia}💎`, '#fde047', 110, 1.5);
       else addFloat(gx, gy, `🏺 ${res.isNew ? 'NEW RELIC: ' : ''}${relicName} +${res.goldBonus.toLocaleString()}g +${res.diaBonus}💎`, '#00e5ff', 85, 1.4);
+    } else if (map[gy]?.[gx] === 11) {
+      map[gy][gx] = 0; view3d.removeTile(gx, gy);
+      const res = collectShovelPiece(state.currentMine);
+      sfx.jackpot(); shakeAmt = 8; view3d.spawnParticles(gx, gy, '#f59e0b', 24, elev[gy][gx]);
+      addFloat(gx, gy, `⛏️ SHOVEL PIECE FOUND! (${res.total}/13 — Check 👑 Crown!)`, '#fde047', 95, 1.5);
+    } else if (map[gy]?.[gx] === 12) {
+      if (state.shovelCrafted && activeFloorMap) {
+        consumeTreasureMap(activeFloorMap.id);
+        activeFloorMap = null;
+        sfx.jackpot(); shakeAmt = 12;
+        generateFloor(false, true);
+        addFloat(CENTER, CENTER, '🗺️ DUG INTO SECRET DIAMOND VAULT! GENEROUS 💎 DROPS!', '#fde047', 100, 1.6);
+      } else if (!state.shovelCrafted) {
+        addFloat(gx, gy, `🔒 Need Master Shovel (${(state.shovelPieces || []).length}/13 pieces)!`, '#ff2e63', 55, 1.4);
+      }
     }
 
     const px = Math.round(player.x + nx * 0.72), py = Math.round(player.y + ny * 0.72);
@@ -604,7 +648,11 @@ function loop(now) {
       if (!digging || digging.x !== px || digging.y !== py) digging = { x: px, y: py, start: now, duration: stats.mineTimeMs * (frontTile === 3 ? 2.5 : 1) };
       else if (now - digging.start >= digging.duration) {
         map[py][px] = 0; view3d.removeTile(px, py);
-        if (inDiamondRift) {
+        if (inTreasureVault) {
+          const dia = rollTreasureDiamondDrop(frontTile); riftDiaTotal += dia;
+          sfx.jackpot(); view3d.spawnParticles(px, py, '#fde047', 24, 0);
+          addFloat(px, py, `💎 +${dia} DIAMONDS!`, '#fde047', 75);
+        } else if (inDiamondRift) {
           const dia = rollDiamondRiftDrop(frontTile); riftDiaTotal += dia;
           if (dia > 0) { sfx.jackpot(); view3d.spawnParticles(px, py, '#38bdf8', 22, 0); addFloat(px, py, `💎 +${dia} DIAMOND!`, '#38bdf8', 70); }
           else { sfx.rockBreak(); view3d.spawnParticles(px, py, '#94a3b8', 10, 0); addFloat(px, py, 'Empty Crystal', '#94a3b8', 40); }
@@ -613,6 +661,10 @@ function loop(now) {
           if (frontTile === 3) { sfx.jackpot(); shakeAmt = 9; } else if (frontTile === 2) sfx.veinBreak(); else sfx.rockBreak();
           view3d.spawnParticles(px, py, drop.diaFound ? '#00e5ff' : frontTile === 3 ? '#fbbf24' : mine.vein, frontTile === 3 ? 20 : 10, elev[py][px]);
           addFloat(px, py, `${drop.diaFound ? '💎 +1 DIAMOND! ' : ''}+${drop.qty} ${GEMS[drop.quality].name}`, drop.diaFound ? '#00e5ff' : GEMS[drop.quality].color, 50);
+          if (drop.mapDrop) {
+            sfx.jackpot(); shakeAmt = 10;
+            addFloat(px, py, `🗺️ RARE TREASURE MAP FOUND! (${MINES[drop.mapDrop.mineIdx].name} F${drop.mapDrop.floor})`, '#ff2e63', 110, 1.6);
+          }
           if (!boss && enemies.length < 4 && Math.random() < 0.16) spawnEnemy(px, py, now);
         }
         digging = null;
