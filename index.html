@@ -67,12 +67,25 @@
     </nav>
   </div>
   <script>
+    function showBootErr(msg) {
+      var bar = document.getElementById('boost-bar');
+      var p = document.getElementById('panel');
+      if (bar) { bar.style.color = '#ff4d6d'; bar.textContent = 'ERR: ' + msg; }
+      if (p) {
+        p.style.display = 'flex';
+        p.innerHTML = '<div style="background:#3b0a1a;border:2px solid #ff4d6d;border-radius:12px;padding:12px;color:#fff;font-size:12px;word-break:break-word;"><strong>Load Error:</strong><br>' + msg + '</div>';
+      }
+    }
+    window.addEventListener('error', function(e) { showBootErr((e.message || 'Error') + ' @ ' + (e.filename || '') + ':' + (e.lineno || '')); });
+    window.addEventListener('unhandledrejection', function(e) { showBootErr(String(e.reason && (e.reason.stack || e.reason.message) || e.reason)); });
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').catch(function() {});
     }
   </script>
   <script type="module">
-    import('./game.js?v=30');
+    import('./game.js?v=31').catch(function(err) {
+      window.showBootErr(String(err && (err.stack || err.message) || err));
+    });
   </script>
 </body>
 </html>
