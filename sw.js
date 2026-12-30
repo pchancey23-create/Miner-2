@@ -1,4 +1,4 @@
-const CACHE = 'gem-miner-v30';
+const CACHE = 'gem-miner-v32';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.json', './icon.svg'])));
