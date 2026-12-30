@@ -1,4 +1,7 @@
-import { state, MINES, getMineCollectibles, totalCollectiblesFound } from './economy.js?v=20';
+import {
+  state, MINES, getMineCollectibles, totalCollectiblesFound,
+  hasShovelPiece, canCraftShovel, craftShovel
+} from './economy.js?v=21';
 import { sfx } from './sfx.js?v=1';
 
 // THE SHATTERED STAR-CROWN: 13 Crystal Sanctum Guardians + 39 Hidden Mine Collectibles!
@@ -111,9 +114,9 @@ export const GUARDIANS = [
 
 const ARIA_LINES = [
   'Welcome back to the Crystal Guild Hall, handsome~ 💖 Ready to dive deeper and reclaim another Star-Crown Shard?',
-  'Tip from your Guild Master: watch for tall glowing Cyan-Gold light beams in the mines—those are rare Collectibles! Find all 3 in a mine for a massive Mastery Cache! ✨',
-  'Every Mine Boss you clear purifies its Crystal Guardian and permanently stacks her blessing onto your stats—no swapping needed! 😘',
-  'Look at you, covered in crystal dust and looking dangerously heroic~ Let\'s check your Codex or head back down to the veins!',
+  'Watch for amber light pillars in every mine—each mine hides 1 Shovel Piece! Collect all 13 to craft the Master Shovel and dig up Treasure Maps! ⛏️🗺️',
+  'Max out every building on Sakura Isle to unlock the lavish Sovereign Isle (with a Gold → 💎 Diamond Exchange!), or max the Spaceport to launch into Outer Space! 🚀',
+  'Every Mine Boss you clear purifies its Crystal Guardian and permanently stacks her Star-Crown Shard onto your crown—check the new 👑 Crown tab! ✨',
   'Don\'t forget to spend your haul on Sakura Isle or try your luck at the 6 HD Vegas Slots—especially once Sasha\'s Fortune Shard is yours! 🎰',
   'Twelve Guardians... thirteen Sanctums... and one unstoppable mustachioed hero holding it all together. I knew I picked the right champion~ 🌸'
 ];
@@ -301,13 +304,151 @@ export function openGuildHallCutscene(onGoCodex) {
   renderInner();
 }
 
+// --- NEW DEDICATED 👑 CROWN TAB: Visual Star-Crown Shards + 13-Piece Shovel + Rare Treasure Maps! ---
+export function renderCrownTab(container, onHudUpdate, onGoMineFloor) {
+  disposeStoryStages();
+  container.innerHTML = '';
+  const purified = state.purifiedGuardians || [];
+
+  // 1. Visual Star-Crown Canvas with 13 Glowing Shard Sockets
+  const crownBox = document.createElement('div');
+  crownBox.style.cssText = 'background:radial-gradient(circle at 50% 25%,#3b0764,#090d1a);border:2px solid #fde047;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 10px 28px rgba(0,0,0,0.7);';
+  crownBox.innerHTML = `
+    <div style="font-size:16px;font-weight:900;color:#fde047;">👑 THE SHATTERED STAR-CROWN (${purified.length}/13 SHARDS)</div>
+    <div style="font-size:11px;color:#cbd5e1;text-align:center;">Each purified Mine Boss restores a Crown Shard and permanently stacks its power!</div>
+  `;
+  const cvs = document.createElement('canvas');
+  cvs.width = 560; cvs.height = 240;
+  cvs.style.cssText = 'width:100%;max-width:420px;height:auto;display:block;';
+  crownBox.appendChild(cvs);
+  container.appendChild(crownBox);
+
+  const ctx = cvs.getContext('2d');
+  // Draw golden Star-Crown silhouette + 13 shard gem sockets
+  ctx.clearRect(0, 0, 560, 240);
+  const grad = ctx.createLinearGradient(0, 40, 0, 210);
+  grad.addColorStop(0, '#fef08a'); grad.addColorStop(0.5, '#f59e0b'); grad.addColorStop(1, '#92400e');
+  ctx.fillStyle = grad; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(75, 195);
+  ctx.lineTo(55, 85); ctx.lineTo(135, 130); ctx.lineTo(175, 55); ctx.lineTo(235, 118);
+  ctx.lineTo(280, 32); // Center Astral peak
+  ctx.lineTo(325, 118); ctx.lineTo(385, 55); ctx.lineTo(425, 130); ctx.lineTo(505, 85);
+  ctx.lineTo(485, 195); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Crown base band
+  ctx.fillStyle = '#78350f'; ctx.fillRect(75, 178, 410, 24);
+  ctx.strokeStyle = '#fde047'; ctx.strokeRect(75, 178, 410, 24);
+
+  // 13 Shard socket positions around the crown peaks & band
+  const sockets = [
+    [95, 189], [148, 189], [202, 189], [254, 189], [306, 189], [358, 189], [412, 189], [465, 189],
+    [72, 102], [175, 76], [385, 76], [488, 102], [280, 62]
+  ];
+  GUARDIANS.forEach((g, i) => {
+    const [sx, sy] = sockets[i], got = purified.includes(i), r = i === 12 ? 18 : 12;
+    ctx.save();
+    if (got) { ctx.shadowColor = g.color; ctx.shadowBlur = 18; ctx.fillStyle = g.color; }
+    else { ctx.fillStyle = '#1e293b'; }
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r * 0.85, sy); ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r * 0.85, sy);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = got ? '#ffffff' : '#475569'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  });
+
+  // 2. Collected vs Missing Crown Shards List
+  const shardGrid = document.createElement('div');
+  shardGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
+  GUARDIANS.forEach((g, i) => {
+    const got = purified.includes(i);
+    const chip = document.createElement('div');
+    chip.style.cssText = `background:${got ? 'linear-gradient(135deg,#1e1b4b,#131b2e)' : '#0f172a'};border:1.5px solid ${got ? g.color : '#24324d'};border-radius:10px;padding:7px 8px;`;
+    chip.innerHTML = `
+      <div style="font-size:11px;font-weight:900;color:${got ? g.color : '#64748b'};">${got ? '✨' : '🔒'} #${i + 1} ${g.relic}</div>
+      <div style="font-size:10px;color:${got ? '#00ff9d' : '#475569'};margin-top:2px;">${got ? g.blessing : `Defeat ${MINES[i].name} Boss`}</div>
+    `;
+    shardGrid.appendChild(chip);
+  });
+  container.appendChild(shardGrid);
+
+  // 3. Master Treasure Shovel (13 Pieces — 1 in each mine!)
+  const shvPieces = state.shovelPieces || [];
+  const shvCard = document.createElement('div');
+  shvCard.style.cssText = 'background:linear-gradient(135deg,#291d0e,#131b2e);border:2px solid #f59e0b;border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;margin-top:4px;';
+  const pieceBadges = MINES.map((m, i) => {
+    const got = hasShovelPiece(i);
+    return `<span style="padding:2px 6px;border-radius:6px;font-size:10px;font-weight:800;background:${got ? '#f59e0b' : '#1e293b'};color:${got ? '#1c1003' : '#64748b'};">${got ? '⛏️' : '·'} M${i + 1}</span>`;
+  }).join(' ');
+  shvCard.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:14px;font-weight:900;color:#fde047;">⛏️ Master Treasure Shovel</span>
+      <span style="font-size:11px;font-weight:900;color:${state.shovelCrafted ? '#00ff9d' : '#f59e0b'};">${state.shovelCrafted ? 'CRAFTED ✓' : `${shvPieces.length}/13 Pieces`}</span>
+    </div>
+    <div class="sub">Find 1 golden Shovel Piece (amber light beam) in each of the 13 mines, then forge the Shovel to dig up Treasure Map ❌ spots!</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;">${pieceBadges}</div>
+  `;
+  if (canCraftShovel()) {
+    const craftBtn = document.createElement('button');
+    craftBtn.className = 'act-btn';
+    craftBtn.style.cssText = 'width:100%;padding:11px;font-size:13px;background:linear-gradient(180deg,#00ff9d,#10b981);color:#03150e;';
+    craftBtn.textContent = '🔨 CRAFT MASTER TREASURE SHOVEL!';
+    craftBtn.addEventListener('click', () => { if (craftShovel()) { sfx.jackpot(); onHudUpdate(); renderCrownTab(container, onHudUpdate, onGoMineFloor); } });
+    shvCard.appendChild(craftBtn);
+  }
+  container.appendChild(shvCard);
+
+  // 4. Rare Treasure Maps (Show Mine, Floor & X marks the spot!)
+  const maps = state.treasureMaps || [];
+  const mapHead = document.createElement('div');
+  mapHead.style.cssText = 'font-size:12px;font-weight:900;color:#ff2e63;text-transform:uppercase;margin-top:6px;';
+  mapHead.textContent = `🗺️ Rare Treasure Maps (${maps.length} Active) — Dig ❌ for Generous 💎 Diamond Mines!`;
+  container.appendChild(mapHead);
+
+  if (!maps.length) {
+    const empty = document.createElement('div');
+    empty.className = 'card';
+    empty.innerHTML = '<div><strong>No Treasure Maps Yet</strong><div class="sub">Keep mining ore veins & Motherlodes! Rare Treasure Maps drop randomly and lead to secret generous 💎 Diamond Vaults.</div></div>';
+    container.appendChild(empty);
+  } else {
+    maps.forEach((mp) => {
+      const mCard = document.createElement('div');
+      mCard.style.cssText = 'background:linear-gradient(135deg,#3b2313,#1a132b);border:2px solid #f59e0b;border-radius:14px;padding:10px;display:flex;gap:10px;align-items:center;';
+      // Mini-map canvas showing the red X
+      const mc = document.createElement('canvas'); mc.width = 76; mc.height = 76;
+      mc.style.cssText = 'width:68px;height:68px;border-radius:8px;border:2px solid #fde047;background:#d6b98c;flex-shrink:0;';
+      const mctx = mc.getContext('2d');
+      mctx.strokeStyle = 'rgba(120,53,15,0.28)'; mctx.lineWidth = 1;
+      for (let g = 12; g < 76; g += 12) { mctx.beginPath(); mctx.moveTo(g, 0); mctx.lineTo(g, 76); mctx.stroke(); mctx.beginPath(); mctx.moveTo(0, g); mctx.lineTo(76, g); mctx.stroke(); }
+      const px = (mp.x / 20) * 60 + 8, py = (mp.y / 20) * 60 + 8;
+      mctx.strokeStyle = '#dc2626'; mctx.lineWidth = 4; mctx.lineCap = 'round';
+      mctx.beginPath(); mctx.moveTo(px - 7, py - 7); mctx.lineTo(px + 7, py + 7); mctx.moveTo(px + 7, py - 7); mctx.lineTo(px - 7, py + 7); mctx.stroke();
+
+      const info = document.createElement('div');
+      info.style.cssText = 'flex:1;min-width:0;';
+      info.innerHTML = `
+        <div style="font-size:13px;font-weight:900;color:#fde047;">🗺️ ${MINES[mp.mineIdx]?.name || 'Mine'} · Floor ${mp.floor}</div>
+        <div class="sub" style="color:#ff85a2;">❌ Dig Spot: Tile (${mp.x}, ${mp.y})</div>
+        <div class="sub" style="color:${state.shovelCrafted ? '#00ff9d' : '#f59e0b'};">${state.shovelCrafted ? '⛏️ Shovel Ready — Go dig the red ❌!' : `🔒 Need Master Shovel (${shvPieces.length}/13 pieces)`}</div>
+      `;
+      const goBtn = document.createElement('button');
+      goBtn.className = 'act-btn';
+      goBtn.style.cssText = 'padding:8px 10px;font-size:11px;background:linear-gradient(180deg,#ff2e63,#be123c);color:#fff;flex-shrink:0;';
+      goBtn.textContent = 'Go Mine';
+      goBtn.addEventListener('click', () => { sfx.coin(); if (onGoMineFloor) onGoMineFloor(mp.mineIdx, mp.floor); });
+      mCard.append(mc, info, goBtn);
+      container.appendChild(mCard);
+    });
+  }
+}
+
 export function renderCodexTab(container) {
   disposeStoryStages();
   container.innerHTML = '';
   const purified = state.purifiedGuardians || [];
   const relicsFound = totalCollectiblesFound();
 
-  // Top Guild Master Aria Banner
   const topWrap = document.createElement('div');
   topWrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
   const stageSlot = document.createElement('div');
@@ -323,7 +464,6 @@ export function renderCodexTab(container) {
   container.appendChild(topWrap);
   mountPortraitStage(stageSlot, 'assets/aria.jpg', '#ff4da6', 210);
 
-  // 13 Mine Guardian & Collectible Cards
   GUARDIANS.forEach((g, idx) => {
     const cleared = purified.includes(idx);
     const found = getMineCollectibles(idx);
