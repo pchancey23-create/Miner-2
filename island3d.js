@@ -10,6 +10,7 @@ import {
 } from './economy.js?v=21';
 import { sfx } from './sfx.js?v=1';
 import { openGuildHallCutscene } from './story.js?v=12';
+import { openHivePlanet, disposeHivePlanet, getHiveSummary } from './hive_planet.js?v=1';
 
 let islandRenderer = null;
 let islandRaf = null;
@@ -18,6 +19,7 @@ let currentIsland = 'sakura';
 export function disposeIsland() {
   if (islandRaf) { cancelAnimationFrame(islandRaf); islandRaf = null; }
   if (islandRenderer) { islandRenderer.dispose(); islandRenderer = null; }
+  disposeHivePlanet();
 }
 
 function makeToonGradient() {
@@ -195,7 +197,7 @@ function buildAnimeStructure(id, lvl, toonGrad, shojiTex, roofRedTex, roofBlueTe
       if (lvl >= 2) { add(new THREE.BoxGeometry(0.56, 0.46, 0.54), toon(0xfef3c7), 0.48, 0.4, -0.2, 0, 0, 0, true); add(makeCurvedRoofGeo(0.52, 0.34), blueRoof, 0.48, 0.64, -0.2, 0, Math.PI / 4); }
       if (lvl >= 3) { add(new THREE.BoxGeometry(0.16, 0.65, 0.16), toon(0x64748b), -0.5, 0.96, -0.1); add(new THREE.SphereGeometry(0.14, 8, 8), toon(0xe2e8f0), -0.5, 1.44, -0.1).name = 'bob'; }
       if (lvl >= 4) { add(new THREE.BoxGeometry(0.52, 0.42, 0.48), toon(0xfce7f3), 0.22, 0.38, 0.58, 0, 0, 0, true); add(makeCurvedRoofGeo(0.48, 0.32), goldRoof, 0.22, 0.6, 0.58, 0, Math.PI / 4); }
-      if (lvl >= 5) { add(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), toon(0x92400e), -0.68, 0.6, 0.55); add(new THREE.BoxGeometry(0.28, 0.28, 0.28), toon(0xfef08a, 0xf59e0b, 1.3), -0.68, 1.08, 0.55).name = 'spinY'; }
+      if (lvl >= 5) { const s = add(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), toon(0x92400e), -0.68, 0.6, 0.55); add(new THREE.BoxGeometry(0.28, 0.28, 0.28), toon(0xfef08a, 0xf59e0b, 1.3), -0.68, 1.08, 0.55).name = 'spinY'; }
       break;
     case 'academy':
       add(new THREE.CylinderGeometry(0.68, 0.76, 0.86, 18), toon(0xf8fafc), 0, 0.6, 0, 0, 0, 0, true);
@@ -459,8 +461,9 @@ function buildMythicMonument(id, lvl, toonGrad, roofGoldTex) {
   return g;
 }
 
-export function renderIslandView(container, onHudUpdate, onOpenCodex = null) {
+export function renderIslandView(container, onHudUpdate, onOpenCodex = null, initialMode = null) {
   disposeIsland(); container.innerHTML = '';
+  if (initialMode) currentIsland = initialMode;
   const mode = currentIsland;
   const isCel = mode === 'celestial', isSov = mode === 'sovereign', isSpace = mode === 'space', isSak = mode === 'sakura';
   const sovUnlocked = isSovereignUnlocked(), spUnlocked = isSpaceUnlocked();
@@ -490,6 +493,13 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null) {
     });
     swRow.appendChild(b);
   });
+  if (isSpace) {
+    const pBtn = document.createElement('button');
+    pBtn.textContent = '🪐 Xylar Prime';
+    pBtn.style.cssText = 'padding:4px 7px;border-radius:8px;border:1px solid #a3e635;background:linear-gradient(180deg,#65a30d,#365314);color:#ecfccb;font-weight:900;font-size:10px;';
+    pBtn.addEventListener('click', () => { sfx.jackpot(); openPlanetPopup(); });
+    swRow.appendChild(pBtn);
+  }
   const badge = document.createElement('div'); badge.style.cssText = 'background:rgba(15,23,42,0.85);backdrop-filter:blur(6px);border:1px solid #38bdf8;border-radius:10px;padding:5px 9px;font-size:11px;font-weight:700;color:#f8fafc;pointer-events:none;line-height:1.35;';
   topLeft.append(swRow, badge); wrap.appendChild(topLeft);
 
@@ -574,9 +584,10 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null) {
   };
   skyBtn.addEventListener('click', () => { skyIdx = (skyIdx + 1) % skyModes.length; applySky(); });
 
-  let oceanPos = null, oceanBaseY = null, auroraRing = null, guildHall = null, sailBoat = null, planetMesh = null;
+  let oceanPos = null, oceanBaseY = null, auroraRing = null, guildHall = null, sailBoat = null, planetMesh = null, alienPlanet = null;
 
   if (isSpace) {
+    // 3D OUTER SPACE ENVIRONMENT: Starfield, Orbital Deck, Giant Blue Planet below, Orbiting Asteroids!
     const starGeo = new THREE.BufferGeometry(), starPos = new Float32Array(500 * 3);
     for (let i = 0; i < 500; i++) { starPos[i * 3] = (Math.random() - 0.5) * 110; starPos[i * 3 + 1] = (Math.random() - 0.5) * 70; starPos[i * 3 + 2] = (Math.random() - 0.5) * 110; }
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
@@ -587,6 +598,27 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null) {
     auroraRing = new THREE.Mesh(new THREE.TorusGeometry(9.6, 0.16, 10, 64), new THREE.MeshBasicMaterial({ color: 0x00e5ff })); auroraRing.rotation.x = Math.PI / 2; scene.add(auroraRing);
     planetMesh = new THREE.Mesh(new THREE.SphereGeometry(14, 28, 20), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0c4a6e, emissiveIntensity: 0.5, roughness: 0.6 }));
     planetMesh.position.set(-14, -18, -16); scene.add(planetMesh);
+
+    // CLICKABLE COLONIZABLE ALIEN BUG PLANET — XYLAR PRIME!
+    const xCanvas = document.createElement('canvas'); xCanvas.width = 256; xCanvas.height = 128;
+    const xCtx = xCanvas.getContext('2d');
+    xCtx.fillStyle = '#14532d'; xCtx.fillRect(0, 0, 256, 128);
+    for (let i = 0; i < 65; i++) {
+      xCtx.fillStyle = i % 3 === 0 ? '#a3e635' : i % 3 === 1 ? '#d97706' : '#581c87';
+      xCtx.beginPath(); xCtx.arc(Math.random() * 256, Math.random() * 128, 5 + Math.random() * 14, 0, Math.PI * 2); xCtx.fill();
+    }
+    const xTex = new THREE.CanvasTexture(xCanvas); xTex.colorSpace = THREE.SRGBColorSpace;
+    alienPlanet = new THREE.Group();
+    alienPlanet.position.set(10.5, 4.2, -10.5);
+    const xBody = new THREE.Mesh(new THREE.SphereGeometry(2.65, 24, 18), new THREE.MeshStandardMaterial({ map: xTex, emissive: 0x365314, emissiveIntensity: 0.55, roughness: 0.5 }));
+    xBody.name = 'spinY';
+    const xRing = new THREE.Mesh(new THREE.TorusGeometry(3.7, 0.14, 8, 42), new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.85 }));
+    xRing.rotation.set(Math.PI / 2.5, 0.35, 0); xRing.name = 'spinYFast';
+    const xBeacon = new THREE.Mesh(new THREE.RingGeometry(4.1, 4.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+    xBeacon.rotation.x = Math.PI / 2.5;
+    alienPlanet.add(xBody, xRing, xBeacon);
+    alienPlanet.userData = { type: 'alien_planet' };
+    scene.add(alienPlanet);
 
     const astMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
     for (let i = 0; i < 16; i++) {
@@ -686,7 +718,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null) {
 
   const syncBuildings = () => {
     while (buildingsGroup.children.length) buildingsGroup.remove(buildingsGroup.children[0]);
-    windowMats.length = 0; clickTargets = isSak ? (guildHall ? [chestGroup, guildHall] : [chestGroup]) : [];
+    windowMats.length = 0; clickTargets = isSak ? (guildHall ? [chestGroup, guildHall] : [chestGroup]) : (isSpace && alienPlanet ? [alienPlanet] : []);
     if (isSpace) {
       for (const b of SPACE_BUILDINGS) {
         const [bx, bz] = b.pos, lvl = state.space[b.id] || 0;
@@ -737,6 +769,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null) {
     btnRow.appendChild(gBtn);
     popCard.append(row, btnRow);
 
+    // LIVE GOLD -> 💎 DIAMOND EXCHANGE TERMINAL inside Imperial Diamond Exchange!
     if (b.id === 's_exchange' && lvl > 0) {
       const rate = goldPerDiamondRate();
       const exBox = document.createElement('div'); exBox.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid #334155;display:flex;flex-direction:column;gap:6px;';
@@ -752,6 +785,25 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null) {
       });
       exBox.appendChild(exRow); popCard.appendChild(exBox);
     }
+  };
+
+  const openPlanetPopup = () => {
+    drawer.style.display = 'none';
+    const hs = getHiveSummary();
+    popCard.innerHTML = ''; popCard.style.display = 'block';
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+    const info = document.createElement('div');
+    info.innerHTML = `<div style="font-size:14px;font-weight:900;color:#a3e635;">🪐 Xylar Prime <span style="font-size:11px;color:#fde047;">${hs.colonized ? `Hive Lv ${hs.hiveLevel}/5` : 'Colonizable Bug World!'}</span></div><div class="sub" style="color:#ecfccb;">🪲 Build a 23-structure insectoid colony, hatch Gatherers, Builders, Scouts & Warriors, and harvest Wood & Stone!</div><div class="sub" style="color:#38bdf8;">${hs.colonized ? `Structures: ${hs.builtCount}/${hs.totalStructures} · Swarm: ${hs.totalBugs} Bugs · 🪵${hs.wood} 🪨${hs.stone}` : 'Separate real-time planet colony experience.'}</div>`;
+    const closeX = mkBtn('✕'); closeX.addEventListener('click', () => { popCard.style.display = 'none'; }); row.append(info, closeX);
+    const goBtn = document.createElement('button'); goBtn.className = 'act-btn';
+    goBtn.style.cssText = 'width:100%;margin-top:9px;padding:11px;font-size:13px;background:linear-gradient(180deg,#a3e635,#65a30d);color:#03150e;';
+    goBtn.textContent = hs.colonized ? '🪲 Enter Xylar Prime Colony' : '🚀 Land & Colonize Xylar Prime!';
+    goBtn.addEventListener('click', () => {
+      sfx.jackpot();
+      disposeIsland();
+      openHivePlanet(container, () => renderIslandView(container, onHudUpdate, onOpenCodex, 'space'));
+    });
+    popCard.append(row, goBtn);
   };
 
   const openSpacePopup = (id) => {
@@ -843,6 +895,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null) {
     else if (obj?.userData?.type === 'mythic') { sfx.coin(); openMythicPopup(obj.userData.id); }
     else if (obj?.userData?.type === 'sovereign') { sfx.coin(); openSovereignPopup(obj.userData.id); }
     else if (obj?.userData?.type === 'space') { sfx.coin(); openSpacePopup(obj.userData.id); }
+    else if (obj?.userData?.type === 'alien_planet') { sfx.jackpot(); openPlanetPopup(); }
   };
 
   canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); dragging = false; } else if (e.touches[0]) { dragging = true; movedPx = 0; downX = lastX = e.touches[0].clientX; downY = lastY = e.touches[0].clientY; } }, { passive: true });
@@ -856,7 +909,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null) {
     dList.innerHTML = '';
     if (isSpace) {
       const spSum = getSpaceSummary(), pendDia = pendingMythicDiamonds();
-      badge.innerHTML = `🚀 ${spSum.built}/${SPACE_BUILDINGS.length} Orbital · +${spSum.gpm.toLocaleString()}g/m · +${spSum.diaPerHour}💎/hr`;
+      badge.innerHTML = `🚀 ${spSum.built}/${SPACE_BUILDINGS.length} Orbital · +${spSum.gpm.toLocaleString()}g/m · 🪐 Tap Xylar Prime!`;
       collectBtn.textContent = pendDia > 0 ? `💎 Collect +${pendDia} 💎` : '💎 Orbital Synthesizers Accruing...'; collectBtn.disabled = pendDia <= 0;
       for (const b of SPACE_BUILDINGS) {
         const lvl = state.space[b.id] || 0, maxed = lvl >= 3, c = spaceBuildingCost(b);
@@ -945,6 +998,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null) {
     clouds.forEach((cl) => { cl.position.x += 0.015; if (cl.position.x > 34) cl.position.x = -34; });
     asteroids.forEach((a) => { a.ang += a.sp * 0.01; a.m.position.x = Math.cos(a.ang) * a.rad; a.m.position.z = Math.sin(a.ang) * a.rad; a.m.rotation.x += 0.012; a.m.rotation.y += 0.015; });
     if (planetMesh) planetMesh.rotation.y = t * 0.06;
+    if (alienPlanet) { alienPlanet.position.y = 4.2 + Math.sin(t * 1.3) * 0.3; alienPlanet.rotation.y = t * 0.18; }
     if (sailBoat) { sailBoat.position.y = 0.05 + Math.sin(t * 2.1) * 0.08; sailBoat.rotation.z = Math.sin(t * 1.7) * 0.06; }
     if (auroraRing) auroraRing.rotation.z = t * 0.22;
     if (guildHall) { const h = guildHall.getObjectByName('spinY'); if (h) h.rotation.y = t * 2.2; }
