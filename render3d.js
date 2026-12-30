@@ -8,13 +8,13 @@ function makeCaveTextures(baseHex, fleckHex, repeat = 1) {
 
   for (let i = 0; i < 800; i++) {
     const x = Math.random() * 256, y = Math.random() * 256, r = 2 + Math.random() * 12, ang = Math.random() * Math.PI;
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(0,0,0,0.32)' : i % 3 === 1 ? 'rgba(255,255,255,0.08)' : fleckHex;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(0,0,0,0.22)' : i % 3 === 1 ? 'rgba(255,255,255,0.12)' : fleckHex;
     ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.65, ang, 0, Math.PI * 2); ctx.fill();
     bctx.fillStyle = i % 2 === 0 ? '#bcbcbc' : '#4a4a4a';
     bctx.beginPath(); bctx.ellipse(x, y, r, r * 0.65, ang, 0, Math.PI * 2); bctx.fill();
   }
-  ctx.strokeStyle = 'rgba(0,0,0,0.42)'; ctx.lineWidth = 2.5;
-  bctx.strokeStyle = '#181818'; bctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0,0,0,0.32)'; ctx.lineWidth = 2.5;
+  bctx.strokeStyle = '#202020'; bctx.lineWidth = 3;
   for (let i = 0; i < 22; i++) {
     ctx.beginPath(); bctx.beginPath();
     let x = Math.random() * 256, y = Math.random() * 256; ctx.moveTo(x, y); bctx.moveTo(x, y);
@@ -40,23 +40,24 @@ function makeOrganicBoulderGeo(radius = 0.62, detail = 2, seed = 1) {
 export class Mine3DRenderer {
   constructor(canvas, fxCanvas, gridSize = 21) {
     this.canvas = canvas; this.fxCanvas = fxCanvas; this.fxCtx = fxCanvas.getContext('2d'); this.grid = gridSize;
-    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x070b16); this.scene.fog = new THREE.FogExp2(0x070b16, 0.036);
+    // Lightened cavern lighting & softer atmospheric fog for crystal-clear mobile visibility!
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x162038); this.scene.fog = new THREE.FogExp2(0x162038, 0.020);
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 80);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.38;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.58;
 
-    this.hemi = new THREE.HemisphereLight(0xbae6fd, 0x261a14, 0.85); this.scene.add(this.hemi);
-    this.dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9); this.dirLight.position.set(12, 20, 14);
+    this.hemi = new THREE.HemisphereLight(0xdbeafe, 0x47382e, 1.45); this.scene.add(this.hemi);
+    this.dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35); this.dirLight.position.set(12, 20, 14);
     this.dirLight.castShadow = true; this.dirLight.shadow.mapSize.set(1024, 1024); this.scene.add(this.dirLight);
-    this.headlamp = new THREE.PointLight(0xfff4d6, 5.4, 15, 1.3); this.headlamp.castShadow = true; this.scene.add(this.headlamp);
+    this.headlamp = new THREE.PointLight(0xfff8e1, 7.2, 20, 1.15); this.headlamp.castShadow = true; this.scene.add(this.headlamp);
 
-    const floorTex = makeCaveTextures('#1e1b22', 'rgba(90,80,80,0.18)', 8);
+    const floorTex = makeCaveTextures('#333647', 'rgba(130,140,165,0.22)', 8);
     this.floorTex = floorTex.map; this.floorBump = floorTex.bump;
     this.floorMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(gridSize + 6, gridSize + 6),
-      new THREE.MeshStandardMaterial({ map: this.floorTex, bumpMap: this.floorBump, bumpScale: 0.15, roughness: 0.78, metalness: 0.1 })
+      new THREE.MeshStandardMaterial({ map: this.floorTex, bumpMap: this.floorBump, bumpScale: 0.14, roughness: 0.75, metalness: 0.08 })
     );
     this.floorMesh.rotation.x = -Math.PI / 2; this.floorMesh.position.set(gridSize / 2 - 0.5, 0, gridSize / 2 - 0.5); this.floorMesh.receiveShadow = true;
     this.scene.add(this.floorMesh);
@@ -105,7 +106,7 @@ export class Mine3DRenderer {
     const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.235, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), this.hatMat); helmet.position.y = 1.0;
     const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef08a, emissiveIntensity: 2.2 }));
     lamp.rotation.x = Math.PI / 2; lamp.position.set(0, 1.1, 0.21);
-    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false }));
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }));
     beam.rotation.x = -Math.PI / 2; beam.position.set(0, 1.08, 1.35);
 
     this.pickArm = new THREE.Group(); this.pickArm.position.set(0.27, 0.68, 0.05);
@@ -142,22 +143,23 @@ export class Mine3DRenderer {
     this.tileMeshes.clear(); this.enemyMeshes.forEach((m) => this.scene.remove(m)); this.enemyMeshes.clear();
     this.torchLights = [];
     this.curMine = mine;
-    const rockHex = mine.rock || '#374151', veinHex = mine.vein || '#38bdf8';
+    const rockHex = mine.rock || '#475569', veinHex = mine.vein || '#38bdf8';
 
-    // DARK MATTE CAVE WALL SCENERY vs. HIGH-CONTRAST GLOWING MINABLE ORE NODES!
-    const wallT = makeCaveTextures(rockHex, 'rgba(0,0,0,0.35)', 1);
-    this.wallMat = new THREE.MeshStandardMaterial({ map: wallT.map, bumpMap: wallT.bump, bumpScale: 0.14, color: 0x6b7280, roughness: 0.96, metalness: 0.02 });
-    this.oreBaseMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, emissive: veinHex, emissiveIntensity: 0.18, roughness: 0.35, metalness: 0.45 });
-    this.terraceMat = new THREE.MeshStandardMaterial({ map: this.floorTex, bumpMap: this.floorBump, bumpScale: 0.12, color: 0x94a3b8, roughness: 0.8 });
-    this.veinMat = new THREE.MeshPhysicalMaterial({ color: veinHex, emissive: veinHex, emissiveIntensity: 1.45, metalness: 0.4, roughness: 0.08, clearcoat: 1.0 });
-    this.goldMat = new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 1.35, metalness: 0.85, roughness: 0.1, clearcoat: 1.0 });
-    this.ringOre1 = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
-    this.ringOre2 = new THREE.MeshBasicMaterial({ color: veinHex, transparent: true, opacity: 0.88, side: THREE.DoubleSide });
+    // Matte cave walls (slightly lighter slate) vs. unmistakable glowing Minable Ore Nodes!
+    const wallT = makeCaveTextures(rockHex, 'rgba(0,0,0,0.28)', 1);
+    this.wallMat = new THREE.MeshStandardMaterial({ map: wallT.map, bumpMap: wallT.bump, bumpScale: 0.14, color: 0x8592a6, roughness: 0.94, metalness: 0.02 });
+    this.oreBaseMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: veinHex, emissiveIntensity: 0.22, roughness: 0.32, metalness: 0.45 });
+    this.terraceMat = new THREE.MeshStandardMaterial({ map: this.floorTex, bumpMap: this.floorBump, bumpScale: 0.12, color: 0xb0becf, roughness: 0.78 });
+    this.veinMat = new THREE.MeshPhysicalMaterial({ color: veinHex, emissive: veinHex, emissiveIntensity: 1.5, metalness: 0.4, roughness: 0.08, clearcoat: 1.0 });
+    this.goldMat = new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 1.4, metalness: 0.85, roughness: 0.1, clearcoat: 1.0 });
+    this.ringOre1 = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75, side: THREE.DoubleSide });
+    this.ringOre2 = new THREE.MeshBasicMaterial({ color: veinHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
     this.ringOre3 = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
 
-    const bgCol = mine.isDiamondRift ? 0x061930 : 0x070b16; this.scene.background.setHex(bgCol); this.scene.fog.color.setHex(bgCol);
+    const bgCol = mine.isTreasureVault ? 0x261a4a : mine.isDiamondRift ? 0x103459 : 0x162038;
+    this.scene.background.setHex(bgCol); this.scene.fog.color.setHex(bgCol);
 
-    const puddleMat = new THREE.MeshPhysicalMaterial({ color: 0x0c4a6e, roughness: 0.05, metalness: 0.6, clearcoat: 1.0, transparent: true, opacity: 0.48 });
+    const puddleMat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, roughness: 0.05, metalness: 0.55, clearcoat: 1.0, transparent: true, opacity: 0.45 });
     const N = map.length;
     for (let y = 0; y < N; y++) {
       for (let x = 0; x < N; x++) {
@@ -179,11 +181,11 @@ export class Mine3DRenderer {
     const g = new THREE.Group(), seed = (x * 17 + y * 31) % 3;
     const base = new THREE.Mesh(this.wallGeos[seed], this.wallMat); base.position.set(0, 0.62, 0); base.scale.set(1.08, 1.22, 1.08); base.rotation.set(seed * 0.6, (x + y) * 0.8, 0); base.castShadow = true; base.receiveShadow = true; g.add(base);
     const top = new THREE.Mesh(this.wallGeos[(seed + 1) % 3], this.wallMat); top.position.set((seed - 1) * 0.14, 1.42, ((x % 3) - 1) * 0.12); top.scale.set(0.95, 0.9, 0.95); g.add(top);
-    const h = (x * 73 + y * 19) % 17;
+    const h = (x * 73 + y * 19) % 15;
     if (h === 5) {
       const torch = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 7), new THREE.MeshBasicMaterial({ color: 0xffb703 })); torch.position.set(0, 1.12, 0.56); g.add(torch);
-      if (this.torchLights.length < 6) {
-        const pt = new THREE.PointLight(0xff9f1c, 2.2, 6.5, 1.5); pt.position.set(0, 1.25, 0.68); g.add(pt); this.torchLights.push(pt);
+      if (this.torchLights.length < 8) {
+        const pt = new THREE.PointLight(0xffb703, 2.8, 8.5, 1.4); pt.position.set(0, 1.25, 0.68); g.add(pt); this.torchLights.push(pt);
       }
     }
     g.position.set(x, 0, y); this.worldGroup.add(g);
@@ -193,7 +195,6 @@ export class Mine3DRenderer {
     const key = `${x},${y}`; if (this.tileMeshes.has(key)) this.removeTile(x, y);
     const g = new THREE.Group(), baseY = el * 0.72;
     if (t === 1 || t === 2 || t === 3) {
-      // Unmistakable Glowing Minable Ore Node (bright ground ring + metallic ore base + radiant crystal spires!)
       const sc = t === 3 ? 1.14 : t === 2 ? 0.98 : 0.84;
       const halo = new THREE.Mesh(new THREE.RingGeometry(0.38 * sc, 0.52 * sc, 24).rotateX(-Math.PI / 2), t === 3 ? this.ringOre3 : t === 2 ? this.ringOre2 : this.ringOre1);
       halo.position.y = 0.03; halo.name = 'pulse'; g.add(halo);
@@ -225,7 +226,7 @@ export class Mine3DRenderer {
       const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.04), this.goldMat); tooth.position.set(0.07, -0.2, 0);
       keyG.add(bow, shaft, tooth); g.add(keyG);
     } else if (t === 10) {
-      // COLLECTIBLE RELIC: Tall Cyan-Gold Light Beacon + Floating Spinning Ancient Relic!
+      // COLLECTIBLE RELIC: Tall Cyan-Gold Light Beacon + Floating Spinning Relic
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.38, 3.6, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false }));
       beam.position.y = 1.8;
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.56, 24).rotateX(-Math.PI / 2), this.ringOre3); ring.position.y = 0.04;
@@ -233,8 +234,26 @@ export class Mine3DRenderer {
       const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), this.goldMat);
       const orbit = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.035, 8, 22), new THREE.MeshBasicMaterial({ color: 0x00e5ff }));
       orbit.rotation.x = Math.PI / 3;
-      relic.add(gem, orbit);
-      g.add(beam, ring, relic);
+      relic.add(gem, orbit); g.add(beam, ring, relic);
+    } else if (t === 11) {
+      // SHOVEL PIECE: Amber Light Pillar + Spinning Golden Shovel Part!
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 3.8, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }));
+      beam.position.y = 1.9;
+      const shv = new THREE.Group(); shv.position.y = 0.85; shv.name = 'spin';
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.65, 8), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.34, 4), this.goldMat); blade.position.y = -0.4; blade.rotation.x = Math.PI;
+      const grip = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 8, 12), this.goldMat); grip.position.y = 0.36;
+      shv.add(shaft, blade, grip); g.add(beam, shv);
+    } else if (t === 12) {
+      // TREASURE MAP "X" DIG SPOT: Glowing Red-Gold X on the Cavern Floor + Vertical Beacon!
+      const redMat = new THREE.MeshBasicMaterial({ color: 0xff2e63 });
+      const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.18), redMat); bar1.position.y = 0.05; bar1.rotation.y = Math.PI / 4;
+      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.18), redMat); bar2.position.y = 0.05; bar2.rotation.y = -Math.PI / 4;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.66, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+      ring.position.y = 0.04; ring.name = 'pulse';
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.45, 4.2, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2e63, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }));
+      beam.position.y = 2.1;
+      g.add(bar1, bar2, ring, beam);
     }
     g.position.set(x, baseY, y); this.worldGroup.add(g); this.tileMeshes.set(key, g);
   }
@@ -279,8 +298,8 @@ export class Mine3DRenderer {
     this.minerGroup.rotation.y = playerAngle;
     this.legL.rotation.x = Math.sin(stepPhase) * 0.55; this.legR.rotation.x = -Math.sin(stepPhase) * 0.55;
     this.pickArm.rotation.x = digPct > 0 ? -Math.sin(digPct * Math.PI * 2) * 1.15 : Math.sin(stepPhase) * 0.25;
-    this.headlamp.position.set(visX, wy + 1.55, visY); this.headlamp.distance = Math.max(12, visRadius * 2.7);
-    this.torchLights.forEach((pt, i) => { pt.intensity = 1.9 + Math.sin(t * 9 + i * 2.1) * 0.45; });
+    this.headlamp.position.set(visX, wy + 1.65, visY); this.headlamp.distance = Math.max(16, visRadius * 3.1);
+    this.torchLights.forEach((pt, i) => { pt.intensity = 2.4 + Math.sin(t * 9 + i * 2.1) * 0.45; });
     this.dustMotes.position.y = Math.sin(t * 0.8) * 0.12;
     this.droneMesh.visible = !!hasDrone;
     if (hasDrone) { this.droneMesh.position.set(visX + Math.cos(t * 2.4) * 0.65, wy + 1.45 + Math.sin(t * 4) * 0.12, visY + Math.sin(t * 2.4) * 0.65); this.droneMesh.rotation.y = t * 2.5; }
