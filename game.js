@@ -10,7 +10,7 @@ import {
 import { Mine3DRenderer } from './render3d.js?v=12';
 import { renderIslandView, disposeIsland } from './island3d.js?v=15';
 import { resetAllPlanets } from './hive_planet.js?v=3';
-import { startInfiniteMode, stopInfiniteMode, loadInfiniteMeta, INFINITE_MILESTONES, resetInfiniteMeta } from './infinite.js?v=1';
+import { startInfiniteMode, stopInfiniteMode, loadInfiniteMeta, INFINITE_MILESTONES, resetInfiniteMeta } from './infinite.js?v=2';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
 import { renderCasino, disposeCasino } from './casino.js?v=11';
