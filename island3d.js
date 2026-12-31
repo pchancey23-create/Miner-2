@@ -10,7 +10,7 @@ import {
 } from './economy.js?v=21';
 import { sfx } from './sfx.js?v=1';
 import { openGuildHallCutscene } from './story.js?v=12';
-import { openHivePlanet, disposeHivePlanet, getHiveSummary } from './hive_planet.js?v=1';
+import { PLANETS, openHivePlanet, disposeHivePlanet, getPlanetSummary } from './hive_planet.js?v=2';
 
 let islandRenderer = null;
 let islandRaf = null;
@@ -494,11 +494,13 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     swRow.appendChild(b);
   });
   if (isSpace) {
-    const pBtn = document.createElement('button');
-    pBtn.textContent = '🪐 Xylar Prime';
-    pBtn.style.cssText = 'padding:4px 7px;border-radius:8px;border:1px solid #a3e635;background:linear-gradient(180deg,#65a30d,#365314);color:#ecfccb;font-weight:900;font-size:10px;';
-    pBtn.addEventListener('click', () => { sfx.jackpot(); openPlanetPopup(); });
-    swRow.appendChild(pBtn);
+    Object.values(PLANETS).forEach((pl) => {
+      const pBtn = document.createElement('button');
+      pBtn.textContent = `${pl.icon} ${pl.name.split(' ')[0]}`;
+      pBtn.style.cssText = `padding:4px 6px;border-radius:8px;border:1px solid ${pl.accent};background:rgba(15,23,42,0.92);color:${pl.accent};font-weight:900;font-size:9.5px;`;
+      pBtn.addEventListener('click', () => { sfx.jackpot(); openPlanetPopup(pl.id); });
+      swRow.appendChild(pBtn);
+    });
   }
   const badge = document.createElement('div'); badge.style.cssText = 'background:rgba(15,23,42,0.85);backdrop-filter:blur(6px);border:1px solid #38bdf8;border-radius:10px;padding:5px 9px;font-size:11px;font-weight:700;color:#f8fafc;pointer-events:none;line-height:1.35;';
   topLeft.append(swRow, badge); wrap.appendChild(topLeft);
@@ -584,7 +586,8 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
   };
   skyBtn.addEventListener('click', () => { skyIdx = (skyIdx + 1) % skyModes.length; applySky(); });
 
-  let oceanPos = null, oceanBaseY = null, auroraRing = null, guildHall = null, sailBoat = null, planetMesh = null, alienPlanet = null;
+  let oceanPos = null, oceanBaseY = null, auroraRing = null, guildHall = null, sailBoat = null, planetMesh = null;
+  const alienPlanets = [];
 
   if (isSpace) {
     // 3D OUTER SPACE ENVIRONMENT: Starfield, Orbital Deck, Giant Blue Planet below, Orbiting Asteroids!
@@ -599,26 +602,26 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     planetMesh = new THREE.Mesh(new THREE.SphereGeometry(14, 28, 20), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0c4a6e, emissiveIntensity: 0.5, roughness: 0.6 }));
     planetMesh.position.set(-14, -18, -16); scene.add(planetMesh);
 
-    // CLICKABLE COLONIZABLE ALIEN BUG PLANET — XYLAR PRIME!
-    const xCanvas = document.createElement('canvas'); xCanvas.width = 256; xCanvas.height = 128;
-    const xCtx = xCanvas.getContext('2d');
-    xCtx.fillStyle = '#14532d'; xCtx.fillRect(0, 0, 256, 128);
-    for (let i = 0; i < 65; i++) {
-      xCtx.fillStyle = i % 3 === 0 ? '#a3e635' : i % 3 === 1 ? '#d97706' : '#581c87';
-      xCtx.beginPath(); xCtx.arc(Math.random() * 256, Math.random() * 128, 5 + Math.random() * 14, 0, Math.PI * 2); xCtx.fill();
-    }
-    const xTex = new THREE.CanvasTexture(xCanvas); xTex.colorSpace = THREE.SRGBColorSpace;
-    alienPlanet = new THREE.Group();
-    alienPlanet.position.set(10.5, 4.2, -10.5);
-    const xBody = new THREE.Mesh(new THREE.SphereGeometry(2.65, 24, 18), new THREE.MeshStandardMaterial({ map: xTex, emissive: 0x365314, emissiveIntensity: 0.55, roughness: 0.5 }));
-    xBody.name = 'spinY';
-    const xRing = new THREE.Mesh(new THREE.TorusGeometry(3.7, 0.14, 8, 42), new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.85 }));
-    xRing.rotation.set(Math.PI / 2.5, 0.35, 0); xRing.name = 'spinYFast';
-    const xBeacon = new THREE.Mesh(new THREE.RingGeometry(4.1, 4.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
-    xBeacon.rotation.x = Math.PI / 2.5;
-    alienPlanet.add(xBody, xRing, xBeacon);
-    alienPlanet.userData = { type: 'alien_planet' };
-    scene.add(alienPlanet);
+    // 4 CLICKABLE COLONIZABLE PLANETS IN OUTER SPACE (Xylar Bugs, Terra Earthen, Aetherion Tech, Feralia Beastmen!)
+    Object.values(PLANETS).forEach((pl, idx) => {
+      const pCanvas = document.createElement('canvas'); pCanvas.width = 256; pCanvas.height = 128;
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.fillStyle = pl.spaceCol; pCtx.fillRect(0, 0, 256, 128);
+      for (let i = 0; i < 65; i++) {
+        pCtx.fillStyle = pl.spaceDots[i % pl.spaceDots.length];
+        pCtx.beginPath(); pCtx.arc(Math.random() * 256, Math.random() * 128, 5 + Math.random() * 14, 0, Math.PI * 2); pCtx.fill();
+      }
+      const pTex = new THREE.CanvasTexture(pCanvas); pTex.colorSpace = THREE.SRGBColorSpace;
+      const pg = new THREE.Group();
+      pg.position.set(pl.spacePos[0], pl.spacePos[1], pl.spacePos[2]);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(2.45, 22, 16), new THREE.MeshStandardMaterial({ map: pTex, emissive: pl.spaceRing, emissiveIntensity: 0.28, roughness: 0.48 }));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.13, 8, 38), new THREE.MeshBasicMaterial({ color: pl.spaceRing, transparent: true, opacity: 0.85 }));
+      ring.rotation.set(Math.PI / 2.5, 0.35 + idx * 0.4, 0);
+      pg.add(body, ring);
+      pg.userData = { type: 'alien_planet', planetId: pl.id, baseY: pl.spacePos[1], phase: idx * 1.6 };
+      scene.add(pg);
+      alienPlanets.push(pg);
+    });
 
     const astMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
     for (let i = 0; i < 16; i++) {
@@ -718,7 +721,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
 
   const syncBuildings = () => {
     while (buildingsGroup.children.length) buildingsGroup.remove(buildingsGroup.children[0]);
-    windowMats.length = 0; clickTargets = isSak ? (guildHall ? [chestGroup, guildHall] : [chestGroup]) : (isSpace && alienPlanet ? [alienPlanet] : []);
+    windowMats.length = 0; clickTargets = isSak ? (guildHall ? [chestGroup, guildHall] : [chestGroup]) : (isSpace ? [...alienPlanets] : []);
     if (isSpace) {
       for (const b of SPACE_BUILDINGS) {
         const [bx, bz] = b.pos, lvl = state.space[b.id] || 0;
@@ -769,7 +772,6 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     btnRow.appendChild(gBtn);
     popCard.append(row, btnRow);
 
-    // LIVE GOLD -> 💎 DIAMOND EXCHANGE TERMINAL inside Imperial Diamond Exchange!
     if (b.id === 's_exchange' && lvl > 0) {
       const rate = goldPerDiamondRate();
       const exBox = document.createElement('div'); exBox.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid #334155;display:flex;flex-direction:column;gap:6px;';
@@ -787,21 +789,22 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     }
   };
 
-  const openPlanetPopup = () => {
+  const openPlanetPopup = (planetId = 'xylar') => {
+    const pl = PLANETS[planetId] || PLANETS.xylar;
     drawer.style.display = 'none';
-    const hs = getHiveSummary();
+    const ps = getPlanetSummary(pl.id);
     popCard.innerHTML = ''; popCard.style.display = 'block';
     const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
     const info = document.createElement('div');
-    info.innerHTML = `<div style="font-size:14px;font-weight:900;color:#a3e635;">🪐 Xylar Prime <span style="font-size:11px;color:#fde047;">${hs.colonized ? `Hive Lv ${hs.hiveLevel}/5` : 'Colonizable Bug World!'}</span></div><div class="sub" style="color:#ecfccb;">🪲 Build a 23-structure insectoid colony, hatch Gatherers, Builders, Scouts & Warriors, and harvest Wood & Stone!</div><div class="sub" style="color:#38bdf8;">${hs.colonized ? `Structures: ${hs.builtCount}/${hs.totalStructures} · Swarm: ${hs.totalBugs} Bugs · 🪵${hs.wood} 🪨${hs.stone}` : 'Separate real-time planet colony experience.'}</div>`;
+    info.innerHTML = `<div style="font-size:14px;font-weight:900;color:${pl.accent};">${pl.icon} ${pl.name} <span style="font-size:11px;color:#fde047;">${ps.colonized ? `Core Lv ${ps.coreLevel}/5` : pl.race}</span></div><div class="sub" style="color:#e2e8f0;">Build 23 ordered ${pl.race} structures, train ${pl.unitWord}, and auto-harvest Wood & Stone!</div><div class="sub" style="color:#38bdf8;">${ps.colonized ? `Structures: ${ps.builtCount}/${ps.totalStructures} · ${pl.unitWord}: ${ps.totalUnits} · 🪵${ps.wood} 🪨${ps.stone}` : 'Separate real-time planet colony experience.'}</div>`;
     const closeX = mkBtn('✕'); closeX.addEventListener('click', () => { popCard.style.display = 'none'; }); row.append(info, closeX);
     const goBtn = document.createElement('button'); goBtn.className = 'act-btn';
-    goBtn.style.cssText = 'width:100%;margin-top:9px;padding:11px;font-size:13px;background:linear-gradient(180deg,#a3e635,#65a30d);color:#03150e;';
-    goBtn.textContent = hs.colonized ? '🪲 Enter Xylar Prime Colony' : '🚀 Land & Colonize Xylar Prime!';
+    goBtn.style.cssText = `width:100%;margin-top:9px;padding:11px;font-size:13px;background:linear-gradient(180deg,${pl.accent},#0f766e);color:#03150e;`;
+    goBtn.textContent = ps.colonized ? `${pl.icon} Enter ${pl.name} Colony` : `🚀 Land & Colonize ${pl.name}!`;
     goBtn.addEventListener('click', () => {
       sfx.jackpot();
       disposeIsland();
-      openHivePlanet(container, () => renderIslandView(container, onHudUpdate, onOpenCodex, 'space'));
+      openHivePlanet(container, () => renderIslandView(container, onHudUpdate, onOpenCodex, 'space'), pl.id);
     });
     popCard.append(row, goBtn);
   };
@@ -895,7 +898,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     else if (obj?.userData?.type === 'mythic') { sfx.coin(); openMythicPopup(obj.userData.id); }
     else if (obj?.userData?.type === 'sovereign') { sfx.coin(); openSovereignPopup(obj.userData.id); }
     else if (obj?.userData?.type === 'space') { sfx.coin(); openSpacePopup(obj.userData.id); }
-    else if (obj?.userData?.type === 'alien_planet') { sfx.jackpot(); openPlanetPopup(); }
+    else if (obj?.userData?.type === 'alien_planet') { sfx.jackpot(); openPlanetPopup(obj.userData.planetId); }
   };
 
   canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); dragging = false; } else if (e.touches[0]) { dragging = true; movedPx = 0; downX = lastX = e.touches[0].clientX; downY = lastY = e.touches[0].clientY; } }, { passive: true });
@@ -909,7 +912,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     dList.innerHTML = '';
     if (isSpace) {
       const spSum = getSpaceSummary(), pendDia = pendingMythicDiamonds();
-      badge.innerHTML = `🚀 ${spSum.built}/${SPACE_BUILDINGS.length} Orbital · +${spSum.gpm.toLocaleString()}g/m · 🪐 Tap Xylar Prime!`;
+      badge.innerHTML = `🚀 ${spSum.built}/${SPACE_BUILDINGS.length} Orbital · +${spSum.gpm.toLocaleString()}g/m · Tap any of the 4 Planets to Colonize!`;
       collectBtn.textContent = pendDia > 0 ? `💎 Collect +${pendDia} 💎` : '💎 Orbital Synthesizers Accruing...'; collectBtn.disabled = pendDia <= 0;
       for (const b of SPACE_BUILDINGS) {
         const lvl = state.space[b.id] || 0, maxed = lvl >= 3, c = spaceBuildingCost(b);
@@ -998,7 +1001,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     clouds.forEach((cl) => { cl.position.x += 0.015; if (cl.position.x > 34) cl.position.x = -34; });
     asteroids.forEach((a) => { a.ang += a.sp * 0.01; a.m.position.x = Math.cos(a.ang) * a.rad; a.m.position.z = Math.sin(a.ang) * a.rad; a.m.rotation.x += 0.012; a.m.rotation.y += 0.015; });
     if (planetMesh) planetMesh.rotation.y = t * 0.06;
-    if (alienPlanet) { alienPlanet.position.y = 4.2 + Math.sin(t * 1.3) * 0.3; alienPlanet.rotation.y = t * 0.18; }
+    alienPlanets.forEach((pg) => { pg.position.y = pg.userData.baseY + Math.sin(t * 1.3 + pg.userData.phase) * 0.3; pg.rotation.y = t * 0.18; });
     if (sailBoat) { sailBoat.position.y = 0.05 + Math.sin(t * 2.1) * 0.08; sailBoat.rotation.z = Math.sin(t * 1.7) * 0.06; }
     if (auroraRing) auroraRing.rotation.z = t * 0.22;
     if (guildHall) { const h = guildHall.getObjectByName('spinY'); if (h) h.rotation.y = t * 2.2; }
