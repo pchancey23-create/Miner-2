@@ -8,7 +8,9 @@ import {
   getMineCollectibles, collectMineRelic, hasShovelPiece, collectShovelPiece, getActiveMapForFloor, consumeTreasureMap
 } from './economy.js?v=21';
 import { Mine3DRenderer } from './render3d.js?v=12';
-import { renderIslandView, disposeIsland } from './island3d.js?v=13';
+import { renderIslandView, disposeIsland } from './island3d.js?v=14';
+import { resetAllPlanets } from './hive_planet.js?v=2';
+import { startInfiniteMode, stopInfiniteMode, loadInfiniteMeta, INFINITE_MILESTONES, resetInfiniteMeta } from './infinite.js?v=1';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
 import { renderCasino, disposeCasino } from './casino.js?v=11';
@@ -210,7 +212,6 @@ function ensureFloorSolvable(curMineIdx) {
     const mp = getActiveMapForFloor(curMineIdx, fl);
     if (mp) {
       activeFloorMap = mp;
-      // Place X at map coords if reachable & empty, else nearest reachable open tile and sync coords
       if (allReach.has(`${mp.x},${mp.y}`) && map[mp.y][mp.x] === 0) {
         map[mp.y][mp.x] = 12;
       } else if (openReach.length) {
@@ -526,11 +527,80 @@ function renderPanel() {
       const owned = item.once && state.perks[item.type];
       addCard(item.name, item.desc, owned ? 'Owned ✓' : item.price, owned, async () => { if (await buyShopItem(item)) sfx.jackpot(); renderPanel(); });
     });
-    addCard('Reset Progress', 'Start over from 0 Gold, 0 Diamonds & bare Island', 'Reset', false, () => { if (confirm('Erase all progress and start over?')) { localStorage.removeItem('gem_miner_save_v2'); localStorage.removeItem('gem_miner_save_v1'); localStorage.removeItem('gem_miner_hive_v1'); location.reload(); } });
+    addCard('Reset Progress', 'Start over from 0 Gold, 0 Diamonds & bare Island', 'Reset', false, () => { if (confirm('Erase all progress and start over?')) { localStorage.removeItem('gem_miner_save_v2'); localStorage.removeItem('gem_miner_save_v1'); resetAllPlanets(); resetInfiniteMeta(); location.reload(); } });
   }
 }
 
-switchTab('island');
+// === MAIN MENU, SETTINGS & INFINITE MODE LAUNCHER ===
+const mainMenuEl = document.getElementById('main-menu');
+const infOverlayEl = document.getElementById('inf-overlay');
+const menuBtn = document.getElementById('menu-btn');
+const appSettings = { shake: localStorage.getItem('gem_miner_shake') !== '0' };
+
+function openMainMenu(view = 'home') {
+  puzzleOpen = true; resetJoy(); disposeIsland(); disposeCasino(); disposeStoryStages(); stopInfiniteMode();
+  mainMenuEl.style.display = 'flex';
+  mainMenuEl.innerHTML = '';
+  const meta = loadInfiniteMeta();
+  const box = document.createElement('div');
+  box.style.cssText = 'width:100%;max-width:360px;background:rgba(15,23,42,0.94);border:2px solid #38bdf8;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,0.65);';
+
+  if (view === 'settings') {
+    box.innerHTML = '<div style="font-size:20px;font-weight:900;color:#fde047;text-align:center;">⚙️ Settings & Milestones</div>';
+    const mkRow = (lbl, val, onClick) => {
+      const r = document.createElement('div'); r.className = 'card';
+      r.innerHTML = `<div><strong>${lbl}</strong></div>`;
+      const b = document.createElement('button'); b.className = 'act-btn'; b.textContent = val; b.addEventListener('click', onClick);
+      r.appendChild(b); return r;
+    };
+    box.appendChild(mkRow('🔊 Sound Effects', muted ? 'OFF 🔇' : 'ON 🔊', () => { muteBtn.textContent = toggleMute() ? '🔇' : '🔊'; openMainMenu('settings'); }));
+    box.appendChild(mkRow('📳 Screen Shake', appSettings.shake ? 'ON' : 'OFF', () => { appSettings.shake = !appSettings.shake; localStorage.setItem('gem_miner_shake', appSettings.shake ? '1' : '0'); openMainMenu('settings'); }));
+
+    const msBox = document.createElement('div'); msBox.className = 'card'; msBox.style.cssText = 'flex-direction:column;align-items:stretch;';
+    msBox.innerHTML = `<div style="font-size:12px;font-weight:900;color:#e879f9;">🏆 Infinite Mode One-Time Milestones</div>` +
+      INFINITE_MILESTONES.map((m) => {
+        const got = meta.claimedMilestones.includes(m.floor);
+        return `<div class="sub" style="color:${got ? '#34d399' : '#94a3b8'};">${got ? '✅' : '🔒'} Floor ${m.floor}: <strong>${m.title}</strong> (+${m.gold.toLocaleString()}g, +${m.dia}💎)</div>`;
+      }).join('');
+    box.appendChild(msBox);
+
+    const back = document.createElement('button'); back.className = 'act-btn'; back.style.cssText = 'padding:11px;font-size:13px;';
+    back.textContent = '⬅️ Back to Main Menu';
+    back.addEventListener('click', () => openMainMenu('home'));
+    box.appendChild(back);
+  } else {
+    box.innerHTML = `
+      <div style="text-align:center;">
+        <div style="font-size:24px;font-weight:900;color:#fde047;letter-spacing:0.5px;">💎 GEM MINER 3D</div>
+        <div style="font-size:12px;font-weight:800;color:#38bdf8;margin-top:2px;">Shattered Star-Crown · 4 Colonizable Worlds</div>
+        <div class="sub" style="margin-top:6px;color:#e879f9;">♾️ Infinite Best: Floor ${meta.bestFloor} · High Score ${meta.bestScore.toLocaleString()}</div>
+      </div>`;
+
+    const playBtn = document.createElement('button'); playBtn.className = 'act-btn';
+    playBtn.style.cssText = 'padding:13px;font-size:15px;background:linear-gradient(180deg,#00ff9d,#10b981);color:#03150e;';
+    playBtn.textContent = '▶️ Play Game';
+    playBtn.addEventListener('click', () => { sfx.coin(); mainMenuEl.style.display = 'none'; puzzleOpen = false; switchTab('island'); });
+
+    const infBtn = document.createElement('button'); infBtn.className = 'act-btn';
+    infBtn.style.cssText = 'padding:13px;font-size:15px;background:linear-gradient(180deg,#e879f9,#9333ea);color:#fff;';
+    infBtn.textContent = '♾️ Infinite Mode';
+    infBtn.addEventListener('click', () => {
+      sfx.jackpot(); mainMenuEl.style.display = 'none';
+      startInfiniteMode(infOverlayEl, () => openMainMenu('home'), appSettings);
+    });
+
+    const setBtn = document.createElement('button'); setBtn.className = 'act-btn';
+    setBtn.style.cssText = 'padding:11px;font-size:13px;background:#1e293b;color:#f8fafc;border:1px solid #475569;';
+    setBtn.textContent = '⚙️ Settings';
+    setBtn.addEventListener('click', () => { sfx.coin(); openMainMenu('settings'); });
+
+    box.append(playBtn, infBtn, setBtn);
+  }
+  mainMenuEl.appendChild(box);
+}
+
+if (menuBtn) menuBtn.addEventListener('click', () => openMainMenu('home'));
+openMainMenu('home');
 
 function loop(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
@@ -598,13 +668,11 @@ function loop(now) {
       if (res.setCompleted) addFloat(gx, gy, `🏆 3/3 SET COMPLETE! ${relicName} +${(res.goldBonus + res.setGold).toLocaleString()}g +${res.diaBonus + res.setDia}💎`, '#fde047', 110, 1.5);
       else addFloat(gx, gy, `🏺 ${res.isNew ? 'NEW RELIC: ' : ''}${relicName} +${res.goldBonus.toLocaleString()}g +${res.diaBonus}💎`, '#00e5ff', 85, 1.4);
     } else if (map[gy]?.[gx] === 11) {
-      // Pick up Shovel Piece!
       map[gy][gx] = 0; view3d.removeTile(gx, gy);
       const res = collectShovelPiece(state.currentMine);
       sfx.jackpot(); shakeAmt = 8; view3d.spawnParticles(gx, gy, '#f59e0b', 24, elev[gy][gx]);
       addFloat(gx, gy, `⛏️ SHOVEL PIECE FOUND! (${res.total}/13 — Check 👑 Crown!)`, '#fde047', 95, 1.5);
     } else if (map[gy]?.[gx] === 12) {
-      // Step on Treasure Map X Dig Spot!
       if (state.shovelCrafted && activeFloorMap) {
         consumeTreasureMap(activeFloorMap.id);
         activeFloorMap = null;
