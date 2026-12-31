@@ -39,6 +39,8 @@
   </script>
 </head>
 <body>
+  <div id="main-menu" style="position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at top,#1e1b4b,#090d1a 70%);overflow-y:auto;"></div>
+  <div id="inf-overlay" style="position:fixed;inset:0;z-index:45;display:none;flex-direction:column;background:#090d1a;"></div>
   <div id="app">
     <div id="hud">
       <div id="mine-label">🌸 3D Islands</div>
@@ -46,6 +48,7 @@
       <div id="gold-label">0g</div>
       <div id="dia-label">💎0</div>
       <button id="mute-btn">🔊</button>
+      <button id="menu-btn" style="background:#1e293b;border:1px solid #334155;color:#fde047;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:900;">☰</button>
     </div>
     <div id="boost-bar">Loading...</div>
     <div id="stage">
@@ -84,7 +87,7 @@
     }
   </script>
   <script type="module">
-    import('./game.js?v=33').catch(function(err) {
+    import('./game.js?v=34').catch(function(err) {
       window.showBootErr(String(err && (err.stack || err.message) || err));
     });
   </script>
