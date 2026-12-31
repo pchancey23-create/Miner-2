@@ -1,4 +1,4 @@
-const CACHE = 'gem-miner-v36';
+const CACHE = 'gem-miner-v37';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.json', './icon.svg'])));
@@ -8,9 +8,12 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const isCode = e.request.mode === 'navigate' || /\.(html|js|css|json)(\?|$)/.test(e.request.url);
+  const req = isCode ? new Request(e.request, { cache: 'no-store' }) : e.request;
   e.respondWith(
-    fetch(e.request).then((res) => {
-      if (e.request.method === 'GET' && res.ok) {
+    fetch(req).then((res) => {
+      if (res.ok) {
         const clone = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, clone));
       }
