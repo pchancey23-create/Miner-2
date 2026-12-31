@@ -74,8 +74,8 @@ export function startInfiniteMode(mountEl, onExitToMenu, settings = { shake: tru
   // Completely isolated base-stat run state (all lost on death!)
   const run = {
     floor: 1, score: 0, kills: 0, rocksMined: 0,
-    hp: 50, maxHp: 50, moveSpeed: 1.48, mineSpeedMult: 1,
-    dps: 26, armor: 0, vamp: 0, regen: 0, crit: 0.05, frost: 0,
+    hp: 67, maxHp: 67, moveSpeed: 1.48, mineSpeedMult: 1,
+    dps: 35, armor: 0, vamp: 0, regen: 0, crit: 0.05, frost: 0,
     newMilestones: []
   };
 
