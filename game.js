@@ -8,8 +8,8 @@ import {
   getMineCollectibles, collectMineRelic, hasShovelPiece, collectShovelPiece, getActiveMapForFloor, consumeTreasureMap
 } from './economy.js?v=21';
 import { Mine3DRenderer } from './render3d.js?v=12';
-import { renderIslandView, disposeIsland } from './island3d.js?v=14';
-import { resetAllPlanets } from './hive_planet.js?v=2';
+import { renderIslandView, disposeIsland } from './island3d.js?v=15';
+import { resetAllPlanets } from './hive_planet.js?v=3';
 import { startInfiniteMode, stopInfiniteMode, loadInfiniteMeta, INFINITE_MILESTONES, resetInfiniteMeta } from './infinite.js?v=1';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
@@ -212,6 +212,7 @@ function ensureFloorSolvable(curMineIdx) {
     const mp = getActiveMapForFloor(curMineIdx, fl);
     if (mp) {
       activeFloorMap = mp;
+      // Place X at map coords if reachable & empty, else nearest reachable open tile and sync coords
       if (allReach.has(`${mp.x},${mp.y}`) && map[mp.y][mp.x] === 0) {
         map[mp.y][mp.x] = 12;
       } else if (openReach.length) {
@@ -531,6 +532,7 @@ function renderPanel() {
   }
 }
 
+
 // === MAIN MENU, SETTINGS & INFINITE MODE LAUNCHER ===
 const mainMenuEl = document.getElementById('main-menu');
 const infOverlayEl = document.getElementById('inf-overlay');
@@ -602,6 +604,7 @@ function openMainMenu(view = 'home') {
 if (menuBtn) menuBtn.addEventListener('click', () => openMainMenu('home'));
 openMainMenu('home');
 
+
 function loop(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
@@ -668,11 +671,13 @@ function loop(now) {
       if (res.setCompleted) addFloat(gx, gy, `🏆 3/3 SET COMPLETE! ${relicName} +${(res.goldBonus + res.setGold).toLocaleString()}g +${res.diaBonus + res.setDia}💎`, '#fde047', 110, 1.5);
       else addFloat(gx, gy, `🏺 ${res.isNew ? 'NEW RELIC: ' : ''}${relicName} +${res.goldBonus.toLocaleString()}g +${res.diaBonus}💎`, '#00e5ff', 85, 1.4);
     } else if (map[gy]?.[gx] === 11) {
+      // Pick up Shovel Piece!
       map[gy][gx] = 0; view3d.removeTile(gx, gy);
       const res = collectShovelPiece(state.currentMine);
       sfx.jackpot(); shakeAmt = 8; view3d.spawnParticles(gx, gy, '#f59e0b', 24, elev[gy][gx]);
       addFloat(gx, gy, `⛏️ SHOVEL PIECE FOUND! (${res.total}/13 — Check 👑 Crown!)`, '#fde047', 95, 1.5);
     } else if (map[gy]?.[gx] === 12) {
+      // Step on Treasure Map X Dig Spot!
       if (state.shovelCrafted && activeFloorMap) {
         consumeTreasureMap(activeFloorMap.id);
         activeFloorMap = null;
