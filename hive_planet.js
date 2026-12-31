@@ -320,7 +320,7 @@ function defaultState(isJoint = false) {
   return {
     colonized: false, wood: isJoint ? 220 : 85, stone: isJoint ? 200 : 65, coreLevel: 0,
     built: {}, buildQueue: null, trainQueue: [], researchQueue: null, research: [],
-    units, assign: { wood: 0, stone: 0 }, raidsRepelled: 0, lastTickMs: Date.now()
+    units, assign: { wood: 0, stone: 0 }, raidsRepelled: 0, coreBuiltAtMs: 0, lastTickMs: Date.now()
   };
 }
 
@@ -504,6 +504,8 @@ function makeEmpireAttackFor(planetId, st, war) {
   };
 }
 
+const EMPIRE_SHIELD_MS = 30 * 60 * 1000; // 30 minutes protection from Empire attacks after building start building (Core)
+
 // Called periodically from Outer Space or inside a planet to randomly trigger Vexarion Empire attacks
 export function tickGalacticWar(activePlanetId = null) {
   const war = getWarState();
@@ -517,11 +519,23 @@ export function tickGalacticWar(activePlanetId = null) {
       if (war.attacks[pid]) { delete war.attacks[pid]; saveWarState(war); }
       continue;
     }
+    if (!st.coreBuiltAtMs) {
+      st.coreBuiltAtMs = now;
+      savePState(pid, st);
+    }
+    const shieldUntil = st.coreBuiltAtMs + EMPIRE_SHIELD_MS;
+    if (now < shieldUntil) {
+      if (war.attacks[pid]) { delete war.attacks[pid]; saveWarState(war); }
+      if ((war.nextAttackAfterMs[pid] || 0) < shieldUntil) {
+        war.nextAttackAfterMs[pid] = shieldUntil;
+        saveWarState(war);
+      }
+      continue;
+    }
     if (war.attacks[pid]) continue;
     const nextAt = war.nextAttackAfterMs[pid] || 0;
     if (nextAt === 0) {
-      // First-time grace window after founding Core Lv 1 (45–80s)
-      war.nextAttackAfterMs[pid] = now + 45000 + Math.random() * 35000;
+      war.nextAttackAfterMs[pid] = Math.max(shieldUntil, now + 45000 + Math.random() * 35000);
       saveWarState(war);
       continue;
     }
@@ -543,7 +557,7 @@ function tickPlanetOffline(planetId, st) {
   if (st.buildQueue && now >= st.buildQueue.endMs) {
     const q = st.buildQueue; st.buildQueue = null;
     if (q.type === 'upgrade_core') { st.coreLevel = q.targetLv; st.built.core = q.targetLv; }
-    else { st.built[q.id] = 1; if (q.id === 'core') st.coreLevel = 1; }
+    else { st.built[q.id] = 1; if (q.id === 'core') { st.coreLevel = 1; st.coreBuiltAtMs = now; } }
   }
   if (st.researchQueue && now >= st.researchQueue.endMs) {
     if (!st.research.includes(st.researchQueue.id)) st.research.push(st.researchQueue.id);
@@ -1300,7 +1314,13 @@ export function openHivePlanet(container, onExitToSpace, planetId = 'xylar', onM
         const b = document.createElement('button'); b.className = 'act-btn'; b.style.cssText = 'background:linear-gradient(180deg,#ff4d6d,#be123c);color:#fff;'; b.textContent = '⚔️ Defend Now!';
         b.addEventListener('click', () => resolveEmpireDefense(false)); card.appendChild(b);
       } else {
-        card.innerHTML = `<div><strong style="color:#34d399;">✅ Perimeter Clear (Empire Scouts Nearby)</strong><div class="sub">The <strong>${EMPIRE_NAME}</strong> randomly attacks colonized planets. Keep defenses & combat units ready or intercept a patrol now for War Spoils!</div></div>`;
+        const shieldRem = st.coreLevel >= 1 && st.coreBuiltAtMs ? Math.max(0, Math.ceil((st.coreBuiltAtMs + EMPIRE_SHIELD_MS - now) / 1000)) : 0;
+        if (shieldRem > 0) {
+          card.style.borderColor = '#38bdf8';
+          card.innerHTML = `<div><strong style="color:#38bdf8;">🛡️ New Colony Peace Shield: ${fmtSec(shieldRem)}</strong><div class="sub">The <strong>${EMPIRE_NAME}</strong> cannot randomly attack this base for 30 minutes after building the ${p.coreName}. Build up defenses & troops!</div></div>`;
+        } else {
+          card.innerHTML = `<div><strong style="color:#34d399;">✅ Perimeter Clear (Empire Scouts Nearby)</strong><div class="sub">The <strong>${EMPIRE_NAME}</strong> randomly attacks colonized planets. Keep defenses & combat units ready or intercept a patrol now for War Spoils!</div></div>`;
+        }
         const b = document.createElement('button'); b.className = 'act-btn'; b.style.cssText = 'background:linear-gradient(180deg,#fb7185,#e11d48);color:#fff;'; b.textContent = '⚔️ Intercept';
         b.disabled = st.coreLevel < 1;
         b.addEventListener('click', triggerManualSkirmish); card.appendChild(b);
@@ -1461,7 +1481,7 @@ export function openHivePlanet(container, onExitToSpace, planetId = 'xylar', onM
       if (st.buildQueue && wn >= st.buildQueue.endMs) {
         const q = st.buildQueue; st.buildQueue = null;
         if (q.type === 'upgrade_core') { st.coreLevel = q.targetLv; st.built.core = q.targetLv; showToast(`👑 ${p.coreName} Lv ${q.targetLv}!`); }
-        else { st.built[q.id] = 1; if (q.id === 'core') st.coreLevel = 1; const s = structs.find((x) => x.id === q.id); if (s) burst3D(s.pos[0], 0.8, s.pos[1], p.skyHex, 24); showToast(`✅ Built ${s?.name || q.id}!`); }
+        else { st.built[q.id] = 1; if (q.id === 'core') { st.coreLevel = 1; st.coreBuiltAtMs = wn; } const s = structs.find((x) => x.id === q.id); if (s) burst3D(s.pos[0], 0.8, s.pos[1], p.skyHex, 24); showToast(q.id === 'core' ? `✅ Built ${s?.name}! 🛡️ 30m Empire Peace Shield active!` : `✅ Built ${s?.name || q.id}!`); }
         sfx.jackpot(); syncStructures(); changed = true;
       }
       if (st.researchQueue && wn >= st.researchQueue.endMs) {
