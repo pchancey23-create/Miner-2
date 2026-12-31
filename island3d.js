@@ -10,7 +10,7 @@ import {
 } from './economy.js?v=21';
 import { sfx } from './sfx.js?v=1';
 import { openGuildHallCutscene } from './story.js?v=12';
-import { PLANETS, openHivePlanet, disposeHivePlanet, getPlanetSummary } from './hive_planet.js?v=2';
+import { PLANETS, JOINT_PLANET, ALL_PLANETS, EMPIRE_NAME, openHivePlanet, disposeHivePlanet, getPlanetSummary, getJointUnlockStatus, getWarState, tickGalacticWar } from './hive_planet.js?v=3';
 
 let islandRenderer = null;
 let islandRaf = null;
@@ -460,7 +460,6 @@ function buildMythicMonument(id, lvl, toonGrad, roofGoldTex) {
   for (let r = 0; r < lvl; r++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9 + r * 0.28, 0.045, 10, 32), crysMat); ring.position.y = 2.45 + r * 0.35; ring.rotation.x = Math.PI / 3 * (r + 1); ring.name = 'spinY'; g.add(ring); }
   return g;
 }
-
 export function renderIslandView(container, onHudUpdate, onOpenCodex = null, initialMode = null) {
   disposeIsland(); container.innerHTML = '';
   if (initialMode) currentIsland = initialMode;
@@ -493,14 +492,32 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     });
     swRow.appendChild(b);
   });
+  const planetBtns = {};
   if (isSpace) {
+    const war0 = getWarState();
+    const jStat0 = getJointUnlockStatus();
     Object.values(PLANETS).forEach((pl) => {
       const pBtn = document.createElement('button');
-      pBtn.textContent = `${pl.icon} ${pl.name.split(' ')[0]}`;
-      pBtn.style.cssText = `padding:4px 6px;border-radius:8px;border:1px solid ${pl.accent};background:rgba(15,23,42,0.92);color:${pl.accent};font-weight:900;font-size:9.5px;`;
+      const under = !!war0.attacks[pl.id];
+      pBtn.textContent = `${under ? '⚠️' : ''}${pl.icon} ${pl.name.split(' ')[0]}`;
+      pBtn.style.cssText = under
+        ? 'padding:4px 6px;border-radius:8px;border:1.5px solid #ff4d6d;background:rgba(159,18,57,0.92);color:#fff;font-weight:900;font-size:9.5px;'
+        : `padding:4px 6px;border-radius:8px;border:1px solid ${pl.accent};background:rgba(15,23,42,0.92);color:${pl.accent};font-weight:900;font-size:9.5px;`;
       pBtn.addEventListener('click', () => { sfx.jackpot(); openPlanetPopup(pl.id); });
       swRow.appendChild(pBtn);
+      planetBtns[pl.id] = { btn: pBtn, pl };
     });
+    const jBtn = document.createElement('button');
+    const jUnder = !!war0.attacks.concordia;
+    jBtn.textContent = jStat0.unlocked ? `${jUnder ? '⚠️' : ''}🌟 Joint` : '🔒 🌟 Joint';
+    jBtn.style.cssText = jUnder
+      ? 'padding:4px 6px;border-radius:8px;border:1.5px solid #ff4d6d;background:rgba(159,18,57,0.92);color:#fff;font-weight:900;font-size:9.5px;'
+      : jStat0.unlocked
+      ? 'padding:4px 6px;border-radius:8px;border:1.5px solid #fde047;background:linear-gradient(180deg,#fde047,#f59e0b);color:#1c1003;font-weight:900;font-size:9.5px;'
+      : 'padding:4px 6px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,0.88);color:#94a3b8;font-weight:800;font-size:9.5px;';
+    jBtn.addEventListener('click', () => { sfx.jackpot(); openPlanetPopup('concordia'); });
+    swRow.appendChild(jBtn);
+    planetBtns.concordia = { btn: jBtn, pl: JOINT_PLANET };
   }
   const badge = document.createElement('div'); badge.style.cssText = 'background:rgba(15,23,42,0.85);backdrop-filter:blur(6px);border:1px solid #38bdf8;border-radius:10px;padding:5px 9px;font-size:11px;font-weight:700;color:#f8fafc;pointer-events:none;line-height:1.35;';
   topLeft.append(swRow, badge); wrap.appendChild(topLeft);
@@ -602,23 +619,40 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     planetMesh = new THREE.Mesh(new THREE.SphereGeometry(14, 28, 20), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0c4a6e, emissiveIntensity: 0.5, roughness: 0.6 }));
     planetMesh.position.set(-14, -18, -16); scene.add(planetMesh);
 
-    // 4 CLICKABLE COLONIZABLE PLANETS IN OUTER SPACE (Xylar Bugs, Terra Earthen, Aetherion Tech, Feralia Beastmen!)
-    Object.values(PLANETS).forEach((pl, idx) => {
+    // 4 COLONIZABLE PLANETS + 5TH MASSIVE JOINT SUPER-PLANET (CONCORDIA PRIME!) IN OUTER SPACE
+    const jUnl = getJointUnlockStatus().unlocked;
+    const warInit = getWarState();
+    [...Object.values(PLANETS), JOINT_PLANET].forEach((pl, idx) => {
       const pCanvas = document.createElement('canvas'); pCanvas.width = 256; pCanvas.height = 128;
       const pCtx = pCanvas.getContext('2d');
       pCtx.fillStyle = pl.spaceCol; pCtx.fillRect(0, 0, 256, 128);
-      for (let i = 0; i < 65; i++) {
+      for (let i = 0; i < (pl.isJoint ? 95 : 65); i++) {
         pCtx.fillStyle = pl.spaceDots[i % pl.spaceDots.length];
         pCtx.beginPath(); pCtx.arc(Math.random() * 256, Math.random() * 128, 5 + Math.random() * 14, 0, Math.PI * 2); pCtx.fill();
       }
       const pTex = new THREE.CanvasTexture(pCanvas); pTex.colorSpace = THREE.SRGBColorSpace;
       const pg = new THREE.Group();
       pg.position.set(pl.spacePos[0], pl.spacePos[1], pl.spacePos[2]);
-      const body = new THREE.Mesh(new THREE.SphereGeometry(2.45, 22, 16), new THREE.MeshStandardMaterial({ map: pTex, emissive: pl.spaceRing, emissiveIntensity: 0.28, roughness: 0.48 }));
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.13, 8, 38), new THREE.MeshBasicMaterial({ color: pl.spaceRing, transparent: true, opacity: 0.85 }));
+      const rad = pl.isJoint ? 3.7 : 2.45;
+      const body = new THREE.Mesh(new THREE.SphereGeometry(rad, 24, 18), new THREE.MeshStandardMaterial({ map: pTex, emissive: pl.spaceRing, emissiveIntensity: pl.isJoint && !jUnl ? 0.1 : 0.32, roughness: 0.48 }));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(rad + 1.0, pl.isJoint ? 0.18 : 0.13, 8, 42), new THREE.MeshBasicMaterial({ color: pl.spaceRing, transparent: true, opacity: pl.isJoint && !jUnl ? 0.35 : 0.88 }));
       ring.rotation.set(Math.PI / 2.5, 0.35 + idx * 0.4, 0);
       pg.add(body, ring);
-      pg.userData = { type: 'alien_planet', planetId: pl.id, baseY: pl.spacePos[1], phase: idx * 1.6 };
+      if (pl.isJoint) {
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(rad + 1.55, 0.12, 8, 42), new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: jUnl ? 0.7 : 0.2 }));
+        ring2.rotation.set(Math.PI / 2.1, -0.5, 0);
+        pg.add(ring2);
+        if (!jUnl) {
+          const shield = new THREE.Mesh(new THREE.SphereGeometry(rad + 0.32, 16, 12), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true, transparent: true, opacity: 0.32 }));
+          pg.add(shield);
+        }
+      }
+      const alertRing = new THREE.Mesh(new THREE.TorusGeometry(rad + 0.65, 0.16, 8, 36), new THREE.MeshBasicMaterial({ color: 0xff1e42 }));
+      alertRing.rotation.x = Math.PI / 2;
+      alertRing.visible = !!warInit.attacks[pl.id];
+      alertRing.name = 'alertRing';
+      pg.add(alertRing);
+      pg.userData = { type: 'alien_planet', planetId: pl.id, baseY: pl.spacePos[1], phase: idx * 1.4 };
       scene.add(pg);
       alienPlanets.push(pg);
     });
@@ -772,6 +806,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     btnRow.appendChild(gBtn);
     popCard.append(row, btnRow);
 
+    // LIVE GOLD -> 💎 DIAMOND EXCHANGE TERMINAL inside Imperial Diamond Exchange!
     if (b.id === 's_exchange' && lvl > 0) {
       const rate = goldPerDiamondRate();
       const exBox = document.createElement('div'); exBox.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid #334155;display:flex;flex-direction:column;gap:6px;';
@@ -790,21 +825,42 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
   };
 
   const openPlanetPopup = (planetId = 'xylar') => {
-    const pl = PLANETS[planetId] || PLANETS.xylar;
+    const pl = ALL_PLANETS[planetId] || PLANETS.xylar;
     drawer.style.display = 'none';
     const ps = getPlanetSummary(pl.id);
     popCard.innerHTML = ''; popCard.style.display = 'block';
     const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
     const info = document.createElement('div');
-    info.innerHTML = `<div style="font-size:14px;font-weight:900;color:${pl.accent};">${pl.icon} ${pl.name} <span style="font-size:11px;color:#fde047;">${ps.colonized ? `Core Lv ${ps.coreLevel}/5` : pl.race}</span></div><div class="sub" style="color:#e2e8f0;">Build 23 ordered ${pl.race} structures, train ${pl.unitWord}, and auto-harvest Wood & Stone!</div><div class="sub" style="color:#38bdf8;">${ps.colonized ? `Structures: ${ps.builtCount}/${ps.totalStructures} · ${pl.unitWord}: ${ps.totalUnits} · 🪵${ps.wood} 🪨${ps.stone}` : 'Separate real-time planet colony experience.'}</div>`;
-    const closeX = mkBtn('✕'); closeX.addEventListener('click', () => { popCard.style.display = 'none'; }); row.append(info, closeX);
+    const closeX = mkBtn('✕'); closeX.addEventListener('click', () => { popCard.style.display = 'none'; });
+
+    if (pl.isJoint) {
+      const js = getJointUnlockStatus();
+      const war = getWarState();
+      if (!js.unlocked) {
+        const listHtml = js.planets.map((x) => `<div style="font-size:11px;color:${x.ready ? '#34d399' : '#fb7185'};">${x.ready ? '✅' : '🔒'} ${x.icon} ${x.name}: ${x.builtCount}/${x.totalStructures} structs · Core Lv ${x.coreLevel}/5 · ${x.totalUnits}/10 units</div>`).join('');
+        info.innerHTML = `<div style="font-size:14px;font-weight:900;color:#fde047;">🔒 🌟 ${pl.name} — Grand Joint Super-Planet</div><div class="sub" style="color:#e2e8f0;">Fully build (23/23 + Lv 5 Core) & populate (10+ units) all 4 planets to unlock this massive 4-biome world and launch assaults on the <strong>${EMPIRE_NAME}</strong>!</div><div style="margin-top:6px;">${listHtml}</div>`;
+        row.append(info, closeX);
+        popCard.append(row);
+        return;
+      }
+      info.innerHTML = `<div style="font-size:14px;font-weight:900;color:#fde047;">${ps.underAttack ? '⚠️ ' : ''}🌟 ${pl.name} <span style="font-size:11px;color:#38bdf8;">${ps.colonized ? `Citadel Lv ${ps.coreLevel}/6` : 'Grand 4-Race Super-World'}</span></div><div class="sub" style="color:#e2e8f0;">Massive 4-biome joint planet (30 structures, 10 allied units) — attack the <strong>${EMPIRE_NAME}</strong> directly! (${Math.min(war.empireStage || 0, 6)}/6 Strongholds Conquered)</div><div class="sub" style="color:#38bdf8;">${ps.colonized ? `Structs: ${ps.builtCount}/${ps.totalStructures} · Forces: ${ps.totalUnits} · ⚔️${ps.atk} 🛡️${ps.def}` : 'All 4 worlds united! Ready to land.'}</div>`;
+    } else {
+      info.innerHTML = `<div style="font-size:14px;font-weight:900;color:${pl.accent};">${ps.underAttack ? '⚠️ UNDER ATTACK · ' : ''}${pl.icon} ${pl.name} <span style="font-size:11px;color:#fde047;">${ps.colonized ? `Core Lv ${ps.coreLevel}/5` : pl.race}</span></div><div class="sub" style="color:#e2e8f0;">Build 23 ordered ${pl.race} structures, train ${pl.unitWord} (ATK/DEF), and defend against the <strong>${EMPIRE_NAME}</strong>!</div><div class="sub" style="color:#38bdf8;">${ps.colonized ? `Structs: ${ps.builtCount}/${ps.totalStructures} · ${pl.unitWord}: ${ps.totalUnits} · ⚔️${ps.atk} 🛡️${ps.def} · 🪵${ps.wood} 🪨${ps.stone}` : 'Separate real-time planet colony experience.'}</div>`;
+    }
+    row.append(info, closeX);
     const goBtn = document.createElement('button'); goBtn.className = 'act-btn';
-    goBtn.style.cssText = `width:100%;margin-top:9px;padding:11px;font-size:13px;background:linear-gradient(180deg,${pl.accent},#0f766e);color:#03150e;`;
-    goBtn.textContent = ps.colonized ? `${pl.icon} Enter ${pl.name} Colony` : `🚀 Land & Colonize ${pl.name}!`;
+    goBtn.style.cssText = ps.underAttack
+      ? 'width:100%;margin-top:9px;padding:11px;font-size:13px;background:linear-gradient(180deg,#ff4d6d,#be123c);color:#fff;'
+      : `width:100%;margin-top:9px;padding:11px;font-size:13px;background:linear-gradient(180deg,${pl.accent},#0f766e);color:#03150e;`;
+    goBtn.textContent = ps.underAttack ? `⚠️ DEFEND ${pl.name.toUpperCase()} NOW!` : (ps.colonized ? `${pl.icon} Enter ${pl.name} Colony` : `🚀 Land & Colonize ${pl.name}!`);
     goBtn.addEventListener('click', () => {
       sfx.jackpot();
       disposeIsland();
-      openHivePlanet(container, () => renderIslandView(container, onHudUpdate, onOpenCodex, 'space'), pl.id);
+      openHivePlanet(container, () => renderIslandView(container, onHudUpdate, onOpenCodex, 'space'), pl.id, (g, d) => {
+        if (g) addGold(g);
+        if (d) { state.diamonds += d; saveState(); }
+        onHudUpdate();
+      });
     });
     popCard.append(row, goBtn);
   };
@@ -912,7 +968,7 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     dList.innerHTML = '';
     if (isSpace) {
       const spSum = getSpaceSummary(), pendDia = pendingMythicDiamonds();
-      badge.innerHTML = `🚀 ${spSum.built}/${SPACE_BUILDINGS.length} Orbital · +${spSum.gpm.toLocaleString()}g/m · Tap any of the 4 Planets to Colonize!`;
+      badge.innerHTML = `🚀 ${spSum.built}/${SPACE_BUILDINGS.length} Orbital · Tap any of the 4 Planets to Colonize!`;
       collectBtn.textContent = pendDia > 0 ? `💎 Collect +${pendDia} 💎` : '💎 Orbital Synthesizers Accruing...'; collectBtn.disabled = pendDia <= 0;
       for (const b of SPACE_BUILDINGS) {
         const lvl = state.space[b.id] || 0, maxed = lvl >= 3, c = spaceBuildingCost(b);
@@ -1024,6 +1080,29 @@ export function renderIslandView(container, onHudUpdate, onOpenCodex = null, ini
     camera.lookAt(camTargetX, 0.9, camTargetZ); renderer.render(scene, camera);
     if (now - lastSec > 1000) {
       lastSec = now;
+      if (isSpace) {
+        const hitPid = tickGalacticWar();
+        if (hitPid) {
+          const hitP = ALL_PLANETS[hitPid];
+          sfx.rockBreak();
+          showToast(`⚠️ RED ALERT! ${EMPIRE_NAME} is attacking ${hitP?.name || hitPid}!`);
+        }
+        const curWar = getWarState();
+        alienPlanets.forEach((pg) => {
+          const ar = pg.getObjectByName('alertRing');
+          if (ar) ar.visible = !!curWar.attacks[pg.userData.planetId];
+        });
+        Object.entries(planetBtns).forEach(([pid, obj]) => {
+          const under = !!curWar.attacks[pid];
+          if (pid === 'concordia') {
+            const unl = getJointUnlockStatus().unlocked;
+            obj.btn.textContent = unl ? `${under ? '⚠️' : ''}🌟 Joint` : '🔒 🌟 Joint';
+          } else {
+            obj.btn.textContent = `${under ? '⚠️' : ''}${obj.pl.icon} ${obj.pl.name.split(' ')[0]}`;
+          }
+          if (under) obj.btn.style.borderColor = '#ff4d6d';
+        });
+      }
       if (isCel || isSpace) { const pd = pendingMythicDiamonds(); collectBtn.textContent = pd > 0 ? `💎 Collect +${pd} 💎` : '💎 Accruing...'; collectBtn.disabled = pd <= 0; }
       else { const pending = pendingColonyGold(); collectBtn.textContent = pending > 0 ? `💰 Collect +${pending.toLocaleString()}g` : '💰 Colony Accruing...'; collectBtn.disabled = pending <= 0; }
     }
