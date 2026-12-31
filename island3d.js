@@ -10,7 +10,7 @@ import {
 } from './economy.js?v=21';
 import { sfx } from './sfx.js?v=1';
 import { openGuildHallCutscene } from './story.js?v=12';
-import { PLANETS, JOINT_PLANET, ALL_PLANETS, EMPIRE_NAME, openHivePlanet, disposeHivePlanet, getPlanetSummary, getJointUnlockStatus, getWarState, tickGalacticWar } from './hive_planet.js?v=3';
+import { PLANETS, JOINT_PLANET, ALL_PLANETS, EMPIRE_NAME, openHivePlanet, disposeHivePlanet, getPlanetSummary, getJointUnlockStatus, getWarState, tickGalacticWar } from './hive_planet.js?v=4';
 
 let islandRenderer = null;
 let islandRaf = null;
