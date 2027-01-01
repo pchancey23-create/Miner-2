@@ -4,18 +4,18 @@ import {
   sellGem, sellAllGems, buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty,
   canClaimDaily, claimDaily, claimBounty, canPrestige, doPrestige, saveState,
   currentFloor, advanceFloor, needsUpkeep, completeUpkeep, diamondCost, hasResearch, buyResearch,
-  getColonySummary, recordVaultOpened, canEnterDiamondMine, diamondMineCooldownRemaining, startDiamondMineRun,
+  getColonySummary, pendingColonyGold, pendingMythicDiamonds, sakuraMaxedCount, recordVaultOpened, canEnterDiamondMine, diamondMineCooldownRemaining, startDiamondMineRun,
   getMineCollectibles, collectMineRelic, hasShovelPiece, collectShovelPiece, getActiveMapForFloor, consumeTreasureMap
 } from './economy.js?v=21';
 import { Mine3DRenderer } from './render3d.js?v=12';
 import { renderIslandView, disposeIsland } from './island3d.js?v=16';
-import { resetAllPlanets } from './hive_planet.js?v=4';
-import { startInfiniteMode, stopInfiniteMode, loadInfiniteMeta, INFINITE_MILESTONES, resetInfiniteMeta } from './infinite.js?v=4';
-import { startEmpireEndMode, stopEmpireEndMode, getEmpireEndUnlockStatus, loadEmpireSave, resetEmpireSave } from './empire_end.js?v=1';
+import { resetAllPlanets, getPlanetSummary, BASE_PLANET_IDS, getJointUnlockStatus } from './hive_planet.js?v=4';
+import { startInfiniteMode, stopInfiniteMode, loadInfiniteMeta, INFINITE_MILESTONES, resetInfiniteMeta } from './infinite.js?v=5';
+import { startEmpireEndMode, stopEmpireEndMode, getEmpireEndUnlockStatus, loadEmpireSave, resetEmpireSave } from './empire_end.js?v=2';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
 import { renderCasino, disposeCasino } from './casino.js?v=11';
-import { sfx, muted, toggleMute } from './sfx.js?v=1';
+import { sfx, muted, toggleMute, bgmMuted, toggleBgm, setBgmTheme } from './sfx.js?v=1';
 import { GUARDIANS, renderCodexTab, renderCrownTab, playGuardianCutscene, disposeStoryStages } from './story.js?v=12';
 
 const canvas = document.getElementById('game');
@@ -40,7 +40,10 @@ let map = [], elev = [], floorRelics = new Map(), activeFloorMap = null, player 
 let visElev = 0, shakeAmt = 0, playerAngle = 0;
 let hp = getStats().maxHp, keysHeld = 0, floorTheme = '';
 let inDiamondRift = false, inTreasureVault = false, riftDiaTotal = 0;
-let stepPhase = 0, stunUntil = 0;
+let stepPhase = 0, stunUntil = 0, invulnUntil = 0, dashCdUntil = 0, smashCdUntil = 0;
+const mineSkillsEl = document.getElementById('mine-skills');
+const mineDashBtn = document.getElementById('mine-dash');
+const mineSmashBtn = document.getElementById('mine-smash');
 let digging = null, boss = null, puzzleOpen = false;
 const enemies = [], floats = [];
 let enemyId = 1, activeTab = 'island', lastFrame = performance.now();
@@ -66,7 +69,7 @@ function resetJoy() { joyActive = false; joyTouchId = null; joyX = 0; joyY = 0; 
 
 stage.addEventListener('touchstart', (e) => {
   if (activeTab !== 'mine' || puzzleOpen) return;
-  if (e.target.closest('#new-floor') || e.target.closest('#panel')) return;
+  if (e.target.closest('#new-floor') || e.target.closest('#panel') || e.target.closest('#mine-skills')) return;
   const t = e.changedTouches[0]; if (!t) return;
   e.preventDefault(); joyActive = true; joyTouchId = t.identifier; showFloatingJoy(t.clientX, t.clientY);
 }, { passive: false });
@@ -76,7 +79,7 @@ stage.addEventListener('touchmove', (e) => {
 }, { passive: false });
 stage.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === joyTouchId) resetJoy(); });
 stage.addEventListener('touchcancel', resetJoy);
-stage.addEventListener('mousedown', (e) => { if (activeTab !== 'mine' || puzzleOpen || e.target.closest('#new-floor') || e.target.closest('#panel')) return; joyActive = true; showFloatingJoy(e.clientX, e.clientY); });
+stage.addEventListener('mousedown', (e) => { if (activeTab !== 'mine' || puzzleOpen || e.target.closest('#new-floor') || e.target.closest('#panel') || e.target.closest('#mine-skills')) return; joyActive = true; showFloatingJoy(e.clientX, e.clientY); });
 window.addEventListener('mousemove', (e) => { if (joyActive && joyTouchId === null) updateFloatingJoy(e.clientX, e.clientY); });
 window.addEventListener('mouseup', () => { if (joyActive && joyTouchId === null) resetJoy(); });
 
@@ -395,6 +398,7 @@ function dropShieldRocks(count) {
 }
 
 function damagePlayer(amount, label) {
+  if (performance.now() < invulnUntil) { addFloat(player.x, player.y, '💨 DODGED!', '#38bdf8', 40); return; }
   const stats = getStats(inDiamondRift || inTreasureVault), finalDmg = Math.max(1, Math.round(amount * (1 - stats.armorPct)));
   hp = Math.max(0, hp - finalDmg); sfx.hurt(); shakeAmt = 7;
   addFloat(player.x, player.y, label.replace(`-${amount}`, `-${finalDmg}`), '#ef4444', 60);
@@ -402,6 +406,69 @@ function damagePlayer(amount, label) {
 }
 
 generateFloor(false, false);
+
+
+function getNextObjectiveText() {
+  const cleared = (state.clearedMines || []).length;
+  const col = getColonySummary();
+  const empUnlock = getEmpireEndUnlockStatus();
+  const empSv = loadEmpireSave();
+  if (empSv.liberated) return '🏆 Universe Liberated! Push Endless Boss Rush or 100% Hall of Legends!';
+  if (empUnlock.unlocked) return `🎯 Goal: Clear End of the Empire (${empSv.highestCleared}/20 Stages)`;
+  const jStat = getJointUnlockStatus();
+  if (jStat.unlocked) return `🎯 Goal: Max Concordia Prime (${empUnlock.builtCount}/${empUnlock.totalStructures} · Lv${empUnlock.coreLevel}/${empUnlock.maxCore})`;
+  if (col.labLevel === 0 && state.gold >= 1500) return '🎯 Goal: Build the Research Lab on Sakura Island!';
+  if (cleared < 13) return `🎯 Goal: Clear Sanctum ${cleared + 1}/13 (${MINES[cleared]?.name || 'Next Mine'})`;
+  if (!state.shovelCrafted) return `🎯 Goal: Collect Master Shovel Pieces (${(state.shovelPieces || []).length}/13)`;
+  if (sakuraMaxedCount() < 20) return `🎯 Goal: Max Sakura Island Buildings (${sakuraMaxedCount()}/20)`;
+  return '🎯 Goal: Max all 4 Base Planets in Outer Space to unlock Concordia Prime!';
+}
+
+function computeMastery() {
+  const sanctums = (state.clearedMines || []).length;
+  let relics = 0;
+  for (let i = 0; i < MINES.length; i++) relics += getMineCollectibles(i).length;
+  const shovel = state.shovelCrafted ? 1 : 0;
+  const sakura = sakuraMaxedCount();
+  const jStat = getJointUnlockStatus();
+  const basePlanetsReady = jStat.planets.filter((p) => p.ready).length;
+  const empUnlock = getEmpireEndUnlockStatus();
+  const infMs = (loadInfiniteMeta().claimedMilestones || []).length;
+  const empSv = loadEmpireSave();
+
+  const pillars = [
+    { label: '⛏️ Crystal Sanctums Cleared', cur: sanctums, max: 13 },
+    { label: '🏺 Ancient Relics Discovered', cur: relics, max: 39 },
+    { label: '🪏 Master Shovel Crafted', cur: shovel, max: 1 },
+    { label: '🌸 Sakura Island Maxed', cur: sakura, max: 20 },
+    { label: '🪐 4 Base Planets Maxed', cur: basePlanetsReady, max: 4 },
+    { label: '🌟 Concordia Prime Maxed', cur: empUnlock.unlocked ? 1 : 0, max: 1 },
+    { label: '♾️ Infinite Mode Milestones', cur: infMs, max: 6 },
+    { label: '☠️ End of the Empire Stages', cur: empSv.highestCleared, max: 20 },
+    { label: '🌌 Universe Liberated', cur: empSv.liberated ? 1 : 0, max: 1 }
+  ];
+  const pct = Math.round((pillars.reduce((s, p) => s + Math.min(1, p.cur / p.max), 0) / pillars.length) * 100);
+  return { pct, pillars, empSv };
+}
+
+function exportFullSaveCode() {
+  const dump = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('gem_miner_')) dump[k] = localStorage.getItem(k);
+  }
+  return btoa(unescape(encodeURIComponent(JSON.stringify(dump))));
+}
+
+function importFullSaveCode(code) {
+  const json = decodeURIComponent(escape(atob(code.trim())));
+  const dump = JSON.parse(json);
+  if (!dump || typeof dump !== 'object') throw new Error('Invalid save data');
+  const keys = Object.keys(dump).filter((k) => k.startsWith('gem_miner_'));
+  if (keys.length === 0) throw new Error('No Gem Miner save keys found');
+  keys.forEach((k) => localStorage.setItem(k, String(dump[k])));
+  return keys.length;
+}
 
 function updateHud() {
   const maxHp = getStats(inDiamondRift || inTreasureVault).maxHp, cur = state.currentMine, fl = currentFloor(cur), maxF = MINES[cur].floors;
@@ -411,7 +478,7 @@ function updateHud() {
   if (hudDia) hudDia.textContent = `💎${state.diamonds.toLocaleString()}`;
 
   let status;
-  if (activeTab === 'island') status = 'Sakura · Celestial · Sovereign (20 Max) · Outer Space (Spaceport Lv5)!';
+  if (activeTab === 'island') status = getNextObjectiveText();
   else if (boss) status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Purify ${GUARDIANS[cur].name}!)`;
   else if (inTreasureVault) status = `🗺️ SECRET DIAMOND VAULT · Generous Ore: ${countRocks()} · Haul: +${riftDiaTotal}💎` + sonarArrow();
   else if (inDiamondRift) status = `💎 Diamond Rift · Rocks Left: ${countRocks()} · Extracted: +${riftDiaTotal}💎` + sonarArrow();
@@ -425,11 +492,64 @@ function updateHud() {
 }
 
 document.getElementById('new-floor').addEventListener('click', () => { if (!inDiamondRift && !inTreasureVault) generateFloor(false, false); });
+if (mineDashBtn) mineDashBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const now = performance.now();
+  if (activeTab !== 'mine' || puzzleOpen || now < dashCdUntil) return;
+  dashCdUntil = now + 3500; invulnUntil = now + 480;
+  const fx = Math.sin(playerAngle), fy = Math.cos(playerAngle);
+  for (let i = 0; i < 8; i++) {
+    if (canStandAt(player.x + fx * 0.2, player.y)) player.x += fx * 0.2;
+    if (canStandAt(player.x, player.y + fy * 0.2)) player.y += fy * 0.2;
+  }
+  sfx.dash(); view3d.spawnParticles(player.x, player.y, '#38bdf8', 14, elev[Math.round(player.y)]?.[Math.round(player.x)] || 0);
+  addFloat(player.x, player.y, '💨 DASH!', '#38bdf8', 35);
+});
+if (mineSmashBtn) mineSmashBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const now = performance.now();
+  if (activeTab !== 'mine' || puzzleOpen || now < smashCdUntil) return;
+  smashCdUntil = now + 12000;
+  const stats = getStats(inDiamondRift || inTreasureVault);
+  const dmg = Math.round(stats.bossDps * 2.6);
+  sfx.smash(); shakeAmt = 10;
+  view3d.spawnParticles(player.x, player.y, '#fde047', 26, elev[Math.round(player.y)]?.[Math.round(player.x)] || 0);
+  addFloat(player.x, player.y, '⚡ SEISMIC SMASH!', '#fde047', 55, 1.5);
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const en = enemies[i];
+    if (Math.hypot(en.x - player.x, en.y - player.y) <= 2.9) {
+      en.hp -= dmg; en.hitFlash = 4;
+      if (en.hp <= 0) {
+        enemies.splice(i, 1); state.stats.enemiesSlain++; saveState();
+        view3d.spawnParticles(en.x, en.y, '#ef4444', 14, en.el);
+        const drop = rollGemDrop(2); hp = Math.min(stats.maxHp, hp + 6);
+        addFloat(en.x, en.y, `⚡ SMASHED! +${drop.qty} ${GEMS[drop.quality].name}`, '#00ff88', 50);
+      }
+    }
+  }
+  if (boss && Math.hypot(boss.x - player.x, boss.y - player.y) <= 3.1) {
+    boss.hp -= dmg; boss.hitFlash = 4;
+  }
+  const px = Math.round(player.x), py = Math.round(player.y);
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const rx = px + dx, ry = py + dy;
+    if (rx >= 1 && rx < GRID - 1 && ry >= 1 && ry < GRID - 1 && (map[ry][rx] === 1 || map[ry][rx] === 2)) {
+      const ft = map[ry][rx]; map[ry][rx] = 0; view3d.removeTile(rx, ry);
+      if (inTreasureVault) riftDiaTotal += rollTreasureDiamondDrop(ft);
+      else if (inDiamondRift) riftDiaTotal += rollDiamondRiftDrop(ft);
+      else rollGemDrop(ft);
+      view3d.spawnParticles(rx, ry, '#fde047', 8, elev[ry][rx]);
+    }
+  }
+  if (!boss && countRocks() === 0) handleFloorCleared(now);
+});
 
 function switchTab(tabId) {
   puzzleOpen = false; resetJoy(); disposeIsland(); disposeCasino(); disposeStoryStages(); activeTab = tabId;
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
   panel.style.display = activeTab === 'mine' ? 'none' : 'flex';
+  if (mineSkillsEl) mineSkillsEl.style.display = activeTab === 'mine' ? 'flex' : 'none';
+  setBgmTheme(activeTab === 'mine' ? 'mine' : 'island');
   if (activeTab !== 'mine') renderPanel();
   updateHud();
 }
@@ -543,6 +663,8 @@ const appSettings = { shake: localStorage.getItem('gem_miner_shake') !== '0' };
 
 function openMainMenu(view = 'home') {
   puzzleOpen = true; resetJoy(); disposeIsland(); disposeCasino(); disposeStoryStages(); stopInfiniteMode(); stopEmpireEndMode();
+  if (mineSkillsEl) mineSkillsEl.style.display = 'none';
+  setBgmTheme('menu');
   mainMenuEl.style.display = 'flex';
   mainMenuEl.innerHTML = '';
   const meta = loadInfiniteMeta();
@@ -558,7 +680,19 @@ function openMainMenu(view = 'home') {
       r.appendChild(b); return r;
     };
     box.appendChild(mkRow('🔊 Sound Effects', muted ? 'OFF 🔇' : 'ON 🔊', () => { muteBtn.textContent = toggleMute() ? '🔇' : '🔊'; openMainMenu('settings'); }));
+    box.appendChild(mkRow('🎵 Synth Music', bgmMuted ? 'OFF 🔇' : 'ON 🎵', () => { toggleBgm(); openMainMenu('settings'); }));
     box.appendChild(mkRow('📳 Screen Shake', appSettings.shake ? 'ON' : 'OFF', () => { appSettings.shake = !appSettings.shake; localStorage.setItem('gem_miner_shake', appSettings.shake ? '1' : '0'); openMainMenu('settings'); }));
+    box.appendChild(mkRow('📋 Backup Save Code', 'Export', () => {
+      const code = exportFullSaveCode();
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(() => {});
+      prompt('Save Code copied! Copy & store this safely:', code);
+    }));
+    box.appendChild(mkRow('📥 Restore Save Code', 'Import', () => {
+      const code = prompt('Paste your Gem Miner 3D Save Code:');
+      if (!code) return;
+      try { const n = importFullSaveCode(code); alert(`Restored ${n} save files! Reloading...`); location.reload(); }
+      catch (err) { alert('Import failed: ' + err.message); }
+    }));
 
     const msBox = document.createElement('div'); msBox.className = 'card'; msBox.style.cssText = 'flex-direction:column;align-items:stretch;';
     msBox.innerHTML = `<div style="font-size:12px;font-weight:900;color:#e879f9;">🏆 Infinite Mode One-Time Milestones</div>` +
@@ -568,6 +702,31 @@ function openMainMenu(view = 'home') {
       }).join('');
     box.appendChild(msBox);
 
+    const back = document.createElement('button'); back.className = 'act-btn'; back.style.cssText = 'padding:11px;font-size:13px;';
+    back.textContent = '⬅️ Back to Main Menu';
+    back.addEventListener('click', () => openMainMenu('home'));
+    box.appendChild(back);
+  } else if (view === 'legends') {
+    const mast = computeMastery();
+    box.innerHTML = `
+      <div style="text-align:center;">
+        <div style="font-size:20px;font-weight:900;color:#fde047;">🏆 Hall of Legends</div>
+        <div style="font-size:13px;font-weight:900;color:#38bdf8;margin-top:3px;">Overall Mastery: ${mast.pct}%</div>
+        <div style="height:8px;background:#090d1a;border-radius:6px;overflow:hidden;margin-top:6px;border:1px solid #38bdf8;"><div style="height:100%;width:${mast.pct}%;background:linear-gradient(90deg,#38bdf8,#fde047);"></div></div>
+      </div>`;
+    const list = document.createElement('div');
+    list.style.cssText = 'background:#090d1a;border:1px solid #263554;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:5px;font-size:11.5px;';
+    mast.pillars.forEach((p) => {
+      const done = p.cur >= p.max;
+      list.innerHTML += `<div style="display:flex;justify-content:space-between;color:${done ? '#4ade80' : '#cbd5e1'};"><span>${done ? '✅' : '⏳'} ${p.label}</span><strong>${Math.min(p.cur, p.max)}/${p.max}</strong></div>`;
+    });
+    box.appendChild(list);
+    if (mast.pct >= 100 || mast.empSv.liberated) {
+      const cred = document.createElement('div');
+      cred.style.cssText = 'background:linear-gradient(135deg,#1e1b4b,#064e3b);border:1.5px solid #fde047;border-radius:12px;padding:10px;text-align:center;font-size:11px;color:#fef08a;line-height:1.45;';
+      cred.innerHTML = '<strong>🌟 GEM MINER 3D: SHATTERED STAR-CROWN 🌟</strong><br>Thank you for playing & liberating the cosmos!<br><span style="color:#a7f3d0;">Created by Paul · 1.0 Complete Edition</span>';
+      box.appendChild(cred);
+    }
     const back = document.createElement('button'); back.className = 'act-btn'; back.style.cssText = 'padding:11px;font-size:13px;';
     back.textContent = '⬅️ Back to Main Menu';
     back.addEventListener('click', () => openMainMenu('home'));
@@ -614,13 +773,62 @@ function openMainMenu(view = 'home') {
       startEmpireEndMode(empireOverlayEl, () => openMainMenu('home'));
     });
 
-    box.append(playBtn, infBtn, empBtn, setBtn);
+    const mast = computeMastery();
+    const legBtn = document.createElement('button'); legBtn.className = 'act-btn';
+    legBtn.style.cssText = 'padding:11px;font-size:13px;background:linear-gradient(180deg,#fde047,#d97706);color:#1c1003;';
+    legBtn.textContent = `🏆 Hall of Legends (${mast.pct}% Mastery)`;
+    legBtn.addEventListener('click', () => { sfx.coin(); openMainMenu('legends'); });
+
+    const objLine = document.createElement('div');
+    objLine.className = 'sub';
+    objLine.style.cssText = 'text-align:center;color:#93c5fd;background:#0b1224;border:1px solid #1e3a5f;border-radius:10px;padding:6px 8px;';
+    objLine.textContent = getNextObjectiveText();
+
+    box.append(objLine, playBtn, infBtn, empBtn, legBtn, setBtn);
   }
   mainMenuEl.appendChild(box);
 }
 
 if (menuBtn) menuBtn.addEventListener('click', () => openMainMenu('home'));
 openMainMenu('home');
+
+// === OFFLINE PROGRESS WELCOME-BACK POPUP ===
+(function checkOfflineProgress() {
+  const LAST_KEY = 'gem_miner_last_seen_v1';
+  const now = Date.now();
+  const prev = Number(localStorage.getItem(LAST_KEY) || 0);
+  localStorage.setItem(LAST_KEY, String(now));
+  setInterval(() => localStorage.setItem(LAST_KEY, String(Date.now())), 30000);
+  window.addEventListener('pagehide', () => localStorage.setItem(LAST_KEY, String(Date.now())));
+  if (!prev || now - prev < 5 * 60 * 1000) return;
+
+  const mins = Math.floor((now - prev) / 60000);
+  const hrs = Math.floor(mins / 60), remM = mins % 60;
+  const awayStr = hrs > 0 ? `${hrs}h ${remM}m` : `${mins}m`;
+  const colGold = pendingColonyGold();
+  const mythDia = pendingMythicDiamonds();
+  let pWood = 0, pStone = 0, pActive = 0;
+  [...BASE_PLANET_IDS, 'concordia'].forEach((pid) => {
+    const sum = getPlanetSummary(pid);
+    if (sum.colonized) { pActive++; pWood += sum.wood; pStone += sum.stone; }
+  });
+  if (colGold < 10 && mythDia < 1 && pActive === 0) return;
+
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(4,7,18,0.86);display:flex;align-items:center;justify-content:center;padding:18px;';
+  ov.innerHTML = `<div style="width:100%;max-width:340px;background:#11182b;border:2px solid #fde047;border-radius:16px;padding:16px;text-align:center;display:flex;flex-direction:column;gap:10px;">
+    <div style="font-size:19px;font-weight:900;color:#fde047;">🌅 Welcome Back!</div>
+    <div class="sub" style="color:#cbd5e1;">While you were away for <strong>${awayStr}</strong>, your empire kept working:</div>
+    <div style="background:#090d1a;border:1px solid #263554;border-radius:12px;padding:10px;text-align:left;font-size:12px;line-height:1.7;">
+      ${colGold > 0 ? `<div>💰 Colony Gold Ready: <strong style="color:#fde047;">+${colGold.toLocaleString()}g</strong></div>` : ''}
+      ${mythDia > 0 ? `<div>💎 Mythic Diamonds Ready: <strong style="color:#38bdf8;">+${mythDia}💎</strong></div>` : ''}
+      ${pActive > 0 ? `<div>🪐 ${pActive} Colonized Worlds Stock: <strong>🪵 ${pWood.toLocaleString()} · 🪨 ${pStone.toLocaleString()}</strong></div>` : ''}
+    </div>
+    <button id="wb-ok" class="act-btn" style="padding:11px;font-size:13px;">Awesome! Let's Play</button>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#wb-ok').addEventListener('click', () => { sfx.coin(); ov.remove(); });
+})();
 
 
 function loop(now) {
@@ -775,6 +983,16 @@ function loop(now) {
   visElev += (targetElev - visElev) * Math.min(1, dt * 12);
   if (digging) digPct = Math.min(1, (now - digging.start) / digging.duration);
 
+  if (mineDashBtn) {
+    const dr = Math.max(0, (dashCdUntil - now) / 1000);
+    mineDashBtn.style.opacity = dr > 0 ? '0.45' : '1';
+    mineDashBtn.innerHTML = dr > 0 ? `<span style="font-size:13px;">${dr.toFixed(1)}s</span><span>Dash</span>` : '<span style="font-size:17px;">💨</span><span>Dash</span>';
+  }
+  if (mineSmashBtn) {
+    const sr = Math.max(0, (smashCdUntil - now) / 1000);
+    mineSmashBtn.style.opacity = sr > 0 ? '0.45' : '1';
+    mineSmashBtn.innerHTML = sr > 0 ? `<span style="font-size:13px;">${Math.ceil(sr)}s</span><span>Smash</span>` : '<span style="font-size:17px;">⚡</span><span>Smash</span>';
+  }
   view3d.render({ visX: player.x, visY: player.y, visElev, playerAngle, stepPhase, digPct, digging, boss, enemies, mine, miner: activeMiner(), hasDrone: state.perks.drone, stunned, visRadius: stats.visRadius, shakeAmt, floats, now });
   requestAnimationFrame(loop);
 }
