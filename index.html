@@ -41,6 +41,7 @@
 <body>
   <div id="main-menu" style="position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at top,#1e1b4b,#090d1a 70%);overflow-y:auto;"></div>
   <div id="inf-overlay" style="position:fixed;inset:0;z-index:45;display:none;flex-direction:column;background:#090d1a;"></div>
+  <div id="empire-overlay" style="position:fixed;inset:0;z-index:46;display:none;flex-direction:column;background:#090d1a;"></div>
   <div id="app">
     <div id="hud">
       <div id="mine-label">🌸 3D Islands</div>
@@ -87,7 +88,7 @@
     }
   </script>
   <script type="module">
-    import('./game.js?v=37').catch(function(err) {
+    import('./game.js?v=38').catch(function(err) {
       window.showBootErr(String(err && (err.stack || err.message) || err));
     });
   </script>
