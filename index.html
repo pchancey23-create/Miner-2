@@ -57,6 +57,7 @@
       <canvas id="fx"></canvas>
       <div id="joy-base"><div id="joy-knob"></div></div>
       <button id="new-floor">New Floor</button>
+      <div id="mine-skills" style="position:absolute;right:12px;bottom:14px;z-index:15;display:none;flex-direction:column;gap:8px;"><button id="mine-dash" style="width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,#38bdf8,#0284c7);border:2px solid #bae6fd;color:#031520;font-size:10.5px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,0.55);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;"><span style="font-size:17px;">💨</span><span>Dash</span></button><button id="mine-smash" style="width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,#fde047,#ea580c);border:2px solid #fef08a;color:#1c0a00;font-size:10.5px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,0.55);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;"><span style="font-size:17px;">⚡</span><span>Smash</span></button></div>
       <div id="panel"></div>
     </div>
     <nav id="tabs">
@@ -88,7 +89,7 @@
     }
   </script>
   <script type="module">
-    import('./game.js?v=38').catch(function(err) {
+    import('./game.js?v=39').catch(function(err) {
       window.showBootErr(String(err && (err.stack || err.message) || err));
     });
   </script>
