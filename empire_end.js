@@ -1,6 +1,7 @@
 import { state, addGold, saveState } from './economy.js?v=21';
 import { getPlanetSummary } from './hive_planet.js?v=4';
-import { sfx } from './sfx.js?v=1';
+import { loadInfiniteMeta } from './infinite.js?v=5';
+import { sfx, setBgmTheme } from './sfx.js?v=1';
 
 const EMPIRE_SAVE_KEY = 'gem_miner_empire_end_v1';
 
@@ -152,12 +153,72 @@ export function getHeroStats(heroId, save) {
   };
 }
 
+
+export function getSquadSynergies(squadIds) {
+  const counts = {};
+  squadIds.forEach((id) => {
+    const h = STRIKE_HEROES.find((x) => x.id === id);
+    if (h) counts[h.race] = (counts[h.race] || 0) + 1;
+  });
+  const races = Object.keys(counts).length;
+  const active = [];
+  const mult = { hp: 1, atk: 1, def: 1, spd: 1, crit: 0, startMp: 0.45 };
+  if (races >= 4) {
+    active.push({ name: '🌟 Grand Alliance', desc: '+15% All Stats (4+ Races)', color: '#fde047' });
+    mult.hp += 0.15; mult.atk += 0.15; mult.def += 0.15; mult.spd += 0.15;
+  }
+  if ((counts['🪲 Xylar'] || 0) >= 2) {
+    active.push({ name: '🪲 Swarm Fury', desc: '+18% SPD & +10% Crit', color: '#a3e635' });
+    mult.spd += 0.18; mult.crit += 0.10;
+  }
+  if ((counts['🌍 Terra'] || 0) >= 2) {
+    active.push({ name: '🌍 Terran Aegis', desc: '+15% HP & +15% DEF', color: '#38bdf8' });
+    mult.hp += 0.15; mult.def += 0.15;
+  }
+  if ((counts['🛸 Aether'] || 0) >= 2) {
+    active.push({ name: '🛸 Astral Conduit', desc: '+18% ATK & +20% Start MP', color: '#e879f9' });
+    mult.atk += 0.18; mult.startMp += 0.20;
+  }
+  if ((counts['🐺 Feralia'] || 0) >= 2) {
+    active.push({ name: '🐺 Primal Pack', desc: '+15% ATK & +12% Crit', color: '#fb923c' });
+    mult.atk += 0.15; mult.crit += 0.12;
+  }
+  if ((counts['🌟 Concordia'] || 0) >= 2) {
+    active.push({ name: '🌟 Concordia Vanguard', desc: '+12% HP, ATK & DEF', color: '#facc15' });
+    mult.hp += 0.12; mult.atk += 0.12; mult.def += 0.12;
+  }
+  // Cross-mode Infinite Milestone Aura (+4% HP & ATK per claimed Infinite milestone)
+  const infMs = (loadInfiniteMeta().claimedMilestones || []).length;
+  if (infMs > 0) {
+    const pct = infMs * 4;
+    active.push({ name: `♾️ Abyssal Veteran (${infMs}/6)`, desc: `+${pct}% HP & ATK from Infinite Milestones`, color: '#c084fc' });
+    mult.hp += infMs * 0.04; mult.atk += infMs * 0.04;
+  }
+  return { active, mult };
+}
+
+function buildEndlessWave(wave) {
+  const sc = 1 + (wave - 1) * 0.32;
+  return {
+    stage: 20 + wave, endlessWave: wave, boss: true,
+    name: `🌌 Endless Remnant Boss Rush — Wave ${wave}`,
+    recLv: 20 + wave * 2,
+    exp: Math.round(5200 * sc), gold: Math.round(120000 * sc), dia: Math.min(150, 25 + wave * 10),
+    foes: [
+      { n: `Remnant Dreadnought W${wave}`, ic: '🛸', boss: true, hp: Math.round(5200 * sc), atk: Math.round(310 * sc), def: Math.round(96 * sc), spd: 23, skill: 'aoe' },
+      { n: `Vexarion Echo Mk-${wave}`, ic: '☠️', boss: true, hp: Math.round(8800 * sc), atk: Math.round(345 * sc), def: Math.round(108 * sc), spd: 25, skill: 'emperor' },
+      { n: `Void Rebuilder W${wave}`, ic: '💉', hp: Math.round(4400 * sc), atk: Math.round(255 * sc), def: Math.round(88 * sc), spd: 24, skill: 'heal' }
+    ]
+  };
+}
+
 export function loadEmpireSave() {
   const defaultHeroes = {};
   STRIKE_HEROES.forEach((h) => { defaultHeroes[h.id] = { lv: 1, exp: 0 }; });
   const fallback = {
     highestCleared: 0,
     liberated: false,
+    endlessBestWave: 0,
     squad: ['kaelthar', 'zyrra', 'kira', 'lyra', 'valeria'],
     heroes: defaultHeroes
   };
@@ -169,7 +230,7 @@ export function loadEmpireSave() {
     const squad = Array.isArray(p.squad) && p.squad.length > 0
       ? p.squad.filter((id) => STRIKE_HEROES.some((h) => h.id === id)).slice(0, 5)
       : fallback.squad;
-    return { highestCleared: p.highestCleared || 0, liberated: !!p.liberated, squad, heroes };
+    return { highestCleared: p.highestCleared || 0, liberated: !!p.liberated, endlessBestWave: p.endlessBestWave || 0, squad, heroes };
   } catch { return fallback; }
 }
 
@@ -200,6 +261,7 @@ export function stopEmpireEndMode() {
 
 export function startEmpireEndMode(mountEl, onExitToMenu) {
   stopEmpireEndMode();
+  setBgmTheme('empire');
   mountEl.innerHTML = '';
   mountEl.style.display = 'flex';
 
@@ -280,8 +342,20 @@ export function startEmpireEndMode(mountEl, onExitToMenu) {
     if (sv.liberated) {
       const winBanner = document.createElement('div');
       winBanner.style.cssText = 'background:linear-gradient(135deg,#1e1b4b,#064e3b);border:2px solid #fde047;border-radius:14px;padding:12px;text-align:center;';
-      winBanner.innerHTML = `<div style="font-size:16px;font-weight:900;color:#fde047;">🏆 DREAD VEXARION EMPIRE DESTROYED!</div><div class="sub" style="color:#a7f3d0;margin-top:3px;">The Universe is Liberated! Replay any stage to train your 15 Strike Team legends.</div>`;
+      winBanner.innerHTML = `<div style="font-size:16px;font-weight:900;color:#fde047;">🏆 DREAD VEXARION EMPIRE DESTROYED!</div><div class="sub" style="color:#a7f3d0;margin-top:3px;">The Universe is Liberated! Push into the Endless Remnant Boss Rush below.</div>`;
       body.appendChild(winBanner);
+
+      const nextW = (sv.endlessBestWave || 0) + 1;
+      const endCard = document.createElement('div');
+      endCard.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#2e1065,#4c0519);border:2px solid #e879f9;border-radius:12px;padding:10px 12px;';
+      endCard.innerHTML = `<div><div style="font-size:13px;font-weight:900;color:#f0abfc;">🌌 Endless Remnant Boss Rush (Best Wave: ${sv.endlessBestWave || 0})</div><div class="sub" style="color:#e2e8f0;">Challenge Wave ${nextW} for huge EXP, Gold & 💎 Diamonds!</div></div>`;
+      const endBtn = document.createElement('button');
+      endBtn.className = 'act-btn'; endBtn.style.cssText = 'padding:8px 11px;font-size:11.5px;background:linear-gradient(180deg,#e879f9,#9333ea);color:#fff;';
+      endBtn.textContent = `⚔️ Wave ${nextW}`;
+      endBtn.disabled = sv.squad.length === 0;
+      endBtn.addEventListener('click', () => { sfx.jackpot(); launchAutoBattle(buildEndlessWave(nextW)); });
+      endCard.appendChild(endBtn);
+      body.appendChild(endCard);
     }
 
     // Active 5-Hero Squad preview strip
@@ -291,7 +365,11 @@ export function startEmpireEndMode(mountEl, onExitToMenu) {
       const h = getHeroStats(id, sv);
       return `<span style="display:inline-block;background:#1e293b;border:1px solid ${h.color};border-radius:8px;padding:2px 6px;margin:2px;font-size:10.5px;font-weight:800;color:${h.color};">${h.race.split(' ')[0]} ${h.name} Lv${h.lv}</span>`;
     }).join('');
-    sqBox.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-size:11px;font-weight:900;color:#38bdf8;">ACTIVE STRIKE TEAM (${sv.squad.length}/5)</span><span style="font-size:10px;color:#94a3b8;">Tap 👥 Squad to swap</span></div><div>${sqList || '<span class="sub">No heroes selected!</span>'}</div>`;
+    const syn = getSquadSynergies(sv.squad);
+    const synHtml = syn.active.length
+      ? `<div style="margin-top:5px;font-size:10px;color:#fde047;">✨ Synergies: ${syn.active.map((x) => `<span style="color:${x.color};font-weight:800;">${x.name}</span> (${x.desc})`).join(' · ')}</div>`
+      : '<div style="margin-top:4px;font-size:10px;color:#94a3b8;">Tip: Bring 4+ different races for 🌟 Grand Alliance (+15% All Stats) or 2+ of a race for Faction Synergy!</div>';
+    sqBox.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-size:11px;font-weight:900;color:#38bdf8;">ACTIVE STRIKE TEAM (${sv.squad.length}/5)</span><span style="font-size:10px;color:#94a3b8;">Tap 👥 Squad to swap</span></div><div>${sqList || '<span class="sub">No heroes selected!</span>'}</div>${synHtml}`;
     body.appendChild(sqBox);
 
     // 20 Stages
@@ -360,13 +438,17 @@ export function startEmpireEndMode(mountEl, onExitToMenu) {
     view = 'battle';
     body.innerHTML = '';
 
-    // Build live fighter objects
+    // Build live fighter objects with active Faction & Infinite Synergies!
+    const syn = getSquadSynergies(sv.squad);
+    const sm = syn.mult;
     const allies = sv.squad.map((id, i) => {
       const h = getHeroStats(id, sv);
+      const maxHp = Math.round(h.maxHp * sm.hp);
       return {
         uid: `a${i}`, side: 'ally', id: h.id, name: h.name, icon: h.race.split(' ')[0], color: h.color, role: h.role, lv: h.lv,
-        hp: h.maxHp, maxHp: h.maxHp, mp: Math.round(h.maxMp * 0.45), maxMp: h.maxMp,
-        atk: h.atk, def: h.def, spd: h.spd, crit: h.crit, ultUnlocked: h.ultUnlocked, skillBonus: h.skillBonus,
+        hp: maxHp, maxHp, mp: Math.min(h.maxMp, Math.round(h.maxMp * sm.startMp)), maxMp: h.maxMp,
+        atk: Math.round(h.atk * sm.atk), def: Math.round(h.def * sm.def), spd: +(h.spd * sm.spd).toFixed(1),
+        crit: Math.min(0.75, h.crit + sm.crit), ultUnlocked: h.ultUnlocked, skillBonus: h.skillBonus,
         s1: h.s1, s2: h.s2, shield: 0, atb: Math.random() * 20,
         taunt: 0, atkUp: 0, defUp: 0, spdUp: 0, defDown: 0, burn: 0, burnDmg: 0, stun: 0, flash: ''
       };
@@ -674,19 +756,27 @@ export function startEmpireEndMode(mountEl, onExitToMenu) {
       let rewardLine = '';
       if (won) {
         sfx.jackpot();
-        const firstClear = sv.highestCleared < stageObj.stage;
-        if (firstClear) {
-          sv.highestCleared = stageObj.stage;
+        if (stageObj.endlessWave) {
+          if (stageObj.endlessWave > (sv.endlessBestWave || 0)) sv.endlessBestWave = stageObj.endlessWave;
           addGold(stageObj.gold);
           state.diamonds += stageObj.dia;
           saveState();
-          rewardLine = `First Clear Reward: <strong>+${stageObj.gold.toLocaleString()}g</strong> & <strong>+${stageObj.dia}💎</strong>`;
+          rewardLine = `Wave ${stageObj.endlessWave} Reward: <strong>+${stageObj.gold.toLocaleString()}g</strong> & <strong>+${stageObj.dia}💎</strong>`;
         } else {
-          const rGold = Math.round(stageObj.gold * 0.35);
-          addGold(rGold);
-          rewardLine = `Replay Reward: <strong>+${rGold.toLocaleString()}g</strong>`;
+          const firstClear = sv.highestCleared < stageObj.stage;
+          if (firstClear) {
+            sv.highestCleared = stageObj.stage;
+            addGold(stageObj.gold);
+            state.diamonds += stageObj.dia;
+            saveState();
+            rewardLine = `First Clear Reward: <strong>+${stageObj.gold.toLocaleString()}g</strong> & <strong>+${stageObj.dia}💎</strong>`;
+          } else {
+            const rGold = Math.round(stageObj.gold * 0.35);
+            addGold(rGold);
+            rewardLine = `Replay Reward: <strong>+${rGold.toLocaleString()}g</strong>`;
+          }
+          if (stageObj.final) { sv.liberated = true; setBgmTheme('victory'); }
         }
-        if (stageObj.final) sv.liberated = true;
       } else {
         sfx.hurt();
         rewardLine = `Consolation Training: Your Strike Team still earned <strong>+${expGain} EXP</strong> to grow stronger!`;
@@ -704,7 +794,14 @@ export function startEmpireEndMode(mountEl, onExitToMenu) {
 
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:8px;justify-content:center;';
-      if (won && stageObj.stage < 20) {
+      if (won && stageObj.endlessWave) {
+        const nextW = stageObj.endlessWave + 1;
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'act-btn'; nextBtn.style.cssText = 'padding:10px 14px;font-size:12px;background:linear-gradient(180deg,#e879f9,#9333ea);color:#fff;';
+        nextBtn.textContent = `🌌 Next: Wave ${nextW}`;
+        nextBtn.addEventListener('click', () => launchAutoBattle(buildEndlessWave(nextW)));
+        row.appendChild(nextBtn);
+      } else if (won && stageObj.stage < 20) {
         const nextSt = EMPIRE_STAGES[stageObj.stage];
         const nextBtn = document.createElement('button');
         nextBtn.className = 'act-btn'; nextBtn.style.cssText = 'padding:10px 14px;font-size:12px;';
