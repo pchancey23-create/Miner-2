@@ -10,7 +10,8 @@ import {
 import { Mine3DRenderer } from './render3d.js?v=12';
 import { renderIslandView, disposeIsland } from './island3d.js?v=16';
 import { resetAllPlanets } from './hive_planet.js?v=4';
-import { startInfiniteMode, stopInfiniteMode, loadInfiniteMeta, INFINITE_MILESTONES, resetInfiniteMeta } from './infinite.js?v=3';
+import { startInfiniteMode, stopInfiniteMode, loadInfiniteMeta, INFINITE_MILESTONES, resetInfiniteMeta } from './infinite.js?v=4';
+import { startEmpireEndMode, stopEmpireEndMode, getEmpireEndUnlockStatus, loadEmpireSave, resetEmpireSave } from './empire_end.js?v=1';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
 import { renderCasino, disposeCasino } from './casino.js?v=11';
@@ -528,7 +529,7 @@ function renderPanel() {
       const owned = item.once && state.perks[item.type];
       addCard(item.name, item.desc, owned ? 'Owned ✓' : item.price, owned, async () => { if (await buyShopItem(item)) sfx.jackpot(); renderPanel(); });
     });
-    addCard('Reset Progress', 'Start over from 0 Gold, 0 Diamonds & bare Island', 'Reset', false, () => { if (confirm('Erase all progress and start over?')) { localStorage.removeItem('gem_miner_save_v2'); localStorage.removeItem('gem_miner_save_v1'); resetAllPlanets(); resetInfiniteMeta(); location.reload(); } });
+    addCard('Reset Progress', 'Start over from 0 Gold, 0 Diamonds & bare Island', 'Reset', false, () => { if (confirm('Erase all progress and start over?')) { localStorage.removeItem('gem_miner_save_v2'); localStorage.removeItem('gem_miner_save_v1'); resetAllPlanets(); resetInfiniteMeta(); resetEmpireSave(); location.reload(); } });
   }
 }
 
@@ -536,11 +537,12 @@ function renderPanel() {
 // === MAIN MENU, SETTINGS & INFINITE MODE LAUNCHER ===
 const mainMenuEl = document.getElementById('main-menu');
 const infOverlayEl = document.getElementById('inf-overlay');
+const empireOverlayEl = document.getElementById('empire-overlay');
 const menuBtn = document.getElementById('menu-btn');
 const appSettings = { shake: localStorage.getItem('gem_miner_shake') !== '0' };
 
 function openMainMenu(view = 'home') {
-  puzzleOpen = true; resetJoy(); disposeIsland(); disposeCasino(); disposeStoryStages(); stopInfiniteMode();
+  puzzleOpen = true; resetJoy(); disposeIsland(); disposeCasino(); disposeStoryStages(); stopInfiniteMode(); stopEmpireEndMode();
   mainMenuEl.style.display = 'flex';
   mainMenuEl.innerHTML = '';
   const meta = loadInfiniteMeta();
@@ -596,7 +598,23 @@ function openMainMenu(view = 'home') {
     setBtn.textContent = '⚙️ Settings';
     setBtn.addEventListener('click', () => { sfx.coin(); openMainMenu('settings'); });
 
-    box.append(playBtn, infBtn, setBtn);
+    const empUnlock = getEmpireEndUnlockStatus();
+    const empSv = loadEmpireSave();
+    const empBtn = document.createElement('button'); empBtn.className = 'act-btn';
+    empBtn.style.cssText = empUnlock.unlocked
+      ? 'padding:13px;font-size:14px;background:linear-gradient(180deg,#fb7185,#be123c);color:#fff;'
+      : 'padding:12px;font-size:13px;background:#1e1b2e;color:#fca5a5;border:1px solid #fb7185;';
+    empBtn.textContent = empSv.liberated
+      ? '🌌 End of the Empire (LIBERATED!)'
+      : empUnlock.unlocked
+        ? `☠️ End of the Empire (${empSv.highestCleared}/20)`
+        : `🔒 End of the Empire (Concordia ${empUnlock.builtCount}/${empUnlock.totalStructures} · Lv${empUnlock.coreLevel}/${empUnlock.maxCore})`;
+    empBtn.addEventListener('click', () => {
+      sfx.coin(); mainMenuEl.style.display = 'none';
+      startEmpireEndMode(empireOverlayEl, () => openMainMenu('home'));
+    });
+
+    box.append(playBtn, infBtn, empBtn, setBtn);
   }
   mainMenuEl.appendChild(box);
 }
